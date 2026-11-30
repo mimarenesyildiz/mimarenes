@@ -485,6 +485,12 @@
         </div>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/geovisionai-capture.svg" role="img"
+        aria-label="An orthographic camera at the centre of the scanned room looks north, south, east, west, at the ceiling and at the floor in turn. Each view is saved as an image and then turned into a black-and-white mask with an alpha threshold: white where the mesh is, black where it is empty.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
+        <figcaption>An orthographic camera at the centre of the mesh looks in six directions. Each view is saved as an image, then turned into a black-and-white mask with an alpha threshold.</figcaption>
+      </figure>
+
 
       <!-- DETECTING THE BUILDING COMPONENTS -->
       <div class="section-title reveal">
@@ -544,6 +550,12 @@
           <p class="img-cap">Top: the elevation view. Bottom: (a) original image, (b) black-and-white mask, (c) window mask.</p>
         </div>
       </div>
+
+      <figure class="motion motion--block" data-motion="/motion/geovisionai-scale.svg" role="img"
+        aria-label="Three widths are marked on the image of the south view: the image width y, the mesh width x and the width z of the rectangle around the window mask. A proportion is set up with the real width of the bounding box; the rectangle is scaled, then moved and rotated onto the south face of the box.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
+        <figcaption>A bounding rectangle is drawn around the window mask. Its pixel size is scaled by proportion to the real size of the bounding box, then the rectangle is moved and rotated onto its own surface.</figcaption>
+      </figure>
 
       <div class="img-medium center reveal">
         <picture>

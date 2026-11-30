@@ -1,0 +1,83 @@
+<svg class="muss" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
+<style>.muss{--ink:var(--gray-900,#1a1a1a);--ink2:var(--gray-600,#444);--ink3:var(--gray-400,#6b6b6b);--paper:var(--bg,#f8f8f8);--hot:var(--accent,#C56F34)}
+.muss .ink{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.muss .ink.h{stroke-width:1.2;opacity:.5}
+.muss .solid{fill:var(--ink)}
+.muss .poche{fill:var(--ink);fill-opacity:.1}
+.muss .fur{fill:none;stroke:var(--ink2);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.muss .top{fill:var(--hot);fill-opacity:.17;stroke:none}
+.muss .cover{fill:var(--paper);stroke:none}
+.muss text{font-family:var(--mono,'SF Mono','Fira Code',monospace);letter-spacing:0;font-variant-numeric:tabular-nums;user-select:none}
+.muss .draw{stroke-dasharray:1 2;animation:muss-draw var(--t,.8s) cubic-bezier(.45,0,.2,1) var(--d,0s) backwards}
+.muss .pop{transform-box:fill-box;transform-origin:50% 50%;animation:muss-pop var(--t,.35s) cubic-bezier(.3,1.5,.5,1) var(--d,0s) backwards}
+.muss .fade{animation:muss-fade var(--t,.5s) ease var(--d,0s) backwards}
+@keyframes muss-draw{from{stroke-dashoffset:1.01}}
+@keyframes muss-pop{from{transform:scale(0)}}
+@keyframes muss-fade{from{opacity:0}}
+.muss{--T:15.0s;--d0:1.2s}
+.muss .p1{transform:translate(40px,0)}
+.muss .p2{transform:translate(640px,0)}
+.muss .dk{fill:var(--hot)}
+.muss .dn{font-size:12px;font-weight:600;fill:var(--paper)}
+.muss .sq{fill:none;stroke:var(--hot);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.muss .ax{fill:none;stroke:var(--ink3);stroke-width:1.2;stroke-dasharray:1.5 5;stroke-linecap:round}
+.muss .rg{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.muss .tk{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.muss .arw{fill:none;stroke:var(--hot);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.muss .mk{fill:var(--hot)}
+.muss .tt{font-size:14.5px;font-weight:600;fill:var(--ink)}
+.muss .nm{font-size:14px;fill:var(--ink)}
+.muss .dr2{font-size:12.5px;fill:var(--ink3)}
+.muss .vl{font-size:15px;font-weight:600;fill:var(--ink)}
+.muss .ev{font-size:13.5px;font-weight:600;fill:var(--ink)}
+.muss .gp{font-size:12.5px;fill:var(--ink3)}
+.muss .cp{font-size:12.5px;fill:var(--ink3)}
+.muss .big{font-size:38px;font-weight:600;fill:var(--hot)}
+.muss .h{fill:var(--hot)}
+.muss .dr{stroke-dasharray:1 2}.muss .pp{transform-box:fill-box;transform-origin:50% 50%}.muss .gr{transform-box:fill-box;transform-origin:50% 100%}.muss .gx{transform-box:fill-box;transform-origin:0 50%}.muss .h0{opacity:0}
+.muss .dyn{animation:muss-dip var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-dip{0%,86.667%{opacity:1}89.333%,92%{opacity:0}94.667%,100%{opacity:1}}
+@keyframes muss-k0{0%,5.333%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}7.667%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k0{animation:muss-k0 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k1{0%,6%{opacity:0}8%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k1{animation:muss-k1 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k2{0%,6%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}12%,89.933%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:1.01}}.muss .k2{animation:muss-k2 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k3{0%,12%{opacity:0}14%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k3{animation:muss-k3 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k4{0%,17.333%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}19.667%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k4{animation:muss-k4 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k5{0%,18%{opacity:0}20%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k5{animation:muss-k5 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k6{0%,18%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}24%,89.933%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:1.01}}.muss .k6{animation:muss-k6 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k7{0%,24%{opacity:0}26%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k7{animation:muss-k7 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k8{0%,29.333%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}31.667%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k8{animation:muss-k8 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k9{0%,30%{opacity:0}32%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k9{animation:muss-k9 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k10{0%,30%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}36%,89.933%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:1.01}}.muss .k10{animation:muss-k10 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k11{0%,36%{opacity:0}38%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k11{animation:muss-k11 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k12{0%,41.333%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}43.667%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k12{animation:muss-k12 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k13{0%,42%{opacity:0}44%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k13{animation:muss-k13 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k14{0%,42%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}48%,89.933%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:1.01}}.muss .k14{animation:muss-k14 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k15{0%,48%{opacity:0}50%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k15{animation:muss-k15 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k16{0%,56%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}58.333%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k16{animation:muss-k16 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k17{0%,56.667%{opacity:0}58.667%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k17{animation:muss-k17 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k18{0%,56.667%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}62.667%,89.933%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:1.01}}.muss .k18{animation:muss-k18 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k19{0%,62.667%{opacity:0}64.667%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k19{animation:muss-k19 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k20{0%,12.667%{opacity:0}14.667%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k20{animation:muss-k20 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k21{0%,24.667%{opacity:0}26.667%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k21{animation:muss-k21 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k22{0%,27.333%{opacity:0}30%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k22{animation:muss-k22 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k23{0%,36.667%{opacity:0}38.667%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k23{animation:muss-k23 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k24{0%,48.667%{opacity:0}50.667%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k24{animation:muss-k24 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k25{0%,51.333%{opacity:0}54%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k25{animation:muss-k25 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k26{0%,57.333%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}61.333%,89.933%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:1.01}}.muss .k26{animation:muss-k26 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k27{0%,59.333%{opacity:0}62%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k27{animation:muss-k27 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k28{0%,62.667%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}65.333%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k28{animation:muss-k28 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k29{0%,65.333%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}67.667%,89.933%{transform:none}90%,100%{transform:scale(0)}}.muss .k29{animation:muss-k29 var(--T) linear var(--d0) infinite backwards}
+@keyframes muss-k30{0%,66.667%{opacity:0}69.333%,89.933%{opacity:1}90%,100%{opacity:0}}.muss .k30{animation:muss-k30 var(--T) linear var(--d0) infinite backwards}
+@media (min-width:769px) and (max-width:1100px){.muss .tt,.muss .nm{font-size:16.5px}.muss .dr2,.muss .gp,.muss .cp{font-size:14.5px}.muss .vl{font-size:17px}.muss .ev{font-size:15.5px}}
+@media (max-width:768px){.muss .root{transform:scale(2)}.muss .p2{transform:translate(40px,400px)}.muss .sq{stroke-width:1.8}.muss .ax{stroke-width:1.5}.muss .rg,.muss .tk,.muss .arw{stroke-width:2.1}.muss .tt,.muss .nm{font-size:16px}.muss .dr2,.muss .gp,.muss .cp{font-size:14.5px}.muss .vl{font-size:16.5px}.muss .ev{font-size:15px}}</style>
+<g class="root">
+<g class="p1">
+<g class="fade" style="--d:.2s"><text class="tt" x="0" y="36" data-en="five Galapagos runs">beş Galapagos koşusu</text></g>
+<g class="dyn"><g class="k0 pp"><circle class="dk" cx="14" cy="79.5" r="10"/><text class="dn" x="14" y="84" text-anchor="middle">1</text></g><g class="k1"><text class="nm" x="40" y="84" data-en="visibility">görünürlük</text><text class="dr2" x="186" y="84" data-en="maximum">maksimum</text></g><path class="sq k2 dr" pathLength="1" d="M276 79.5L285.7 71.7L295.3 86.2L305 73.8L314.7 84.2L324.3 75.7L334 82.5L343.7 77.3L353.3 81.1L363 78.5L372.7 80L382.3 79.3L392 79.5"/><g class="k3"><text class="vl" x="510" y="84" data-en="244" text-anchor="end">244</text></g><g class="k4 pp"><circle class="dk" cx="14" cy="139.5" r="10"/><text class="dn" x="14" y="144" text-anchor="middle">2</text></g><g class="k5"><text class="nm" x="40" y="144" data-en="visibility">görünürlük</text><text class="dr2" x="186" y="144" data-en="minimum">minimum</text></g><path class="sq k6 dr" pathLength="1" d="M276 139.5L285.7 131.7L295.3 146.2L305 133.8L314.7 144.2L324.3 135.7L334 142.5L343.7 137.3L353.3 141.1L363 138.5L372.7 140L382.3 139.3L392 139.5"/><g class="k7"><text class="vl" x="510" y="144" data-en="74" text-anchor="end">74</text></g><g class="k8 pp"><circle class="dk" cx="14" cy="199.5" r="10"/><text class="dn" x="14" y="204" text-anchor="middle">3</text></g><g class="k9"><text class="nm" x="40" y="204" data-en="thermal comfort">termal konfor</text><text class="dr2" x="186" y="204" data-en="maximum">maksimum</text></g><path class="sq k10 dr" pathLength="1" d="M276 199.5L285.7 191.7L295.3 206.2L305 193.8L314.7 204.2L324.3 195.7L334 202.5L343.7 197.3L353.3 201.1L363 198.5L372.7 200L382.3 199.3L392 199.5"/><g class="k11"><text class="vl" x="510" y="204" data-en="47,042,226" text-anchor="end">47.042.226</text></g><g class="k12 pp"><circle class="dk" cx="14" cy="259.5" r="10"/><text class="dn" x="14" y="264" text-anchor="middle">4</text></g><g class="k13"><text class="nm" x="40" y="264" data-en="thermal comfort">termal konfor</text><text class="dr2" x="186" y="264" data-en="minimum">minimum</text></g><path class="sq k14 dr" pathLength="1" d="M276 259.5L285.7 251.7L295.3 266.2L305 253.8L314.7 264.2L324.3 255.7L334 262.5L343.7 257.3L353.3 261.1L363 258.5L372.7 260L382.3 259.3L392 259.5"/><g class="k15"><text class="vl" x="510" y="264" data-en="45,877,169" text-anchor="end">45.877.169</text></g><g class="k16 pp"><circle class="dk" cx="14" cy="319.5" r="10"/><text class="dn" x="14" y="324" text-anchor="middle">5</text></g><g class="k17"><text class="nm" x="40" y="324" data-en="both together">ikisi birlikte</text><text class="dr2" x="186" y="324" data-en="maximum">maksimum</text></g><path class="sq k18 dr" pathLength="1" d="M276 319.5L285.7 311.7L295.3 326.2L305 313.8L314.7 324.2L324.3 315.7L334 322.5L343.7 317.3L353.3 321.1L363 318.5L372.7 320L382.3 319.3L392 319.5"/><g class="k19"><text class="vl h" x="510" y="324" data-en="8,058" text-anchor="end">8.058</text></g></g>
+</g>
+<g class="p2">
+<g class="fade" style="--d:.3s"><text class="nm" x="0" y="76" data-en="visibility">görünürlük</text><path class="ax" d="M20 100H500"/></g>
+<g class="fade" style="--d:.3s"><text class="nm" x="0" y="172" data-en="thermal comfort">termal konfor</text><path class="ax" d="M20 196H500"/></g>
+<g class="dyn"><g class="k20"><path class="tk" d="M500 93v14"/><text class="ev" x="500" y="126" data-en="244" text-anchor="end">244</text></g><g class="k21"><path class="tk" d="M20 93v14"/><text class="ev" x="20" y="126" data-en="74">74</text></g><g class="k22"><path class="rg" d="M20 100H500"/><text class="gp" x="260" y="126" data-en="range 170" text-anchor="middle">fark 170</text></g><g class="k23"><path class="tk" d="M500 189v14"/><text class="ev" x="500" y="222" data-en="47,042,226" text-anchor="end">47.042.226</text></g><g class="k24"><path class="tk" d="M20 189v14"/><text class="ev" x="20" y="222" data-en="45,877,169">45.877.169</text></g><g class="k25"><path class="rg" d="M20 196H500"/><text class="gp" x="260" y="222" data-en="range 1,165,057" text-anchor="middle">fark 1.165.057</text></g><path class="arw k26 dr" pathLength="1" d="M260 232V276m-5 -7l5 7l5 -7"/><g class="k27"><text class="cp" x="274" y="258" data-en="ranges combined">farklar birleşir</text></g><g class="k28 pp"><text class="big" x="260" y="316" data-en="8,058" text-anchor="middle">8.058</text></g><g class="k29 pp"><circle class="mk" cx="435.1" cy="100" r="6"/><text class="ev h" x="435.1" y="86" text-anchor="middle">221</text></g><g class="k30"><text class="cp" x="260" y="346" data-en="visibility 221 · 45 trees · size multiplier 0.5" text-anchor="middle">221 görünürlük · 45 ağaç · 0,5 boyut çarpanı</text></g></g>
+</g>
+</g></svg>

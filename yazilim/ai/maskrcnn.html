@@ -273,6 +273,12 @@
         <p>Süreç, etiketlenmiş görsel veri setinin hazırlanmasıyla başlar. VIA (VGG Image Annotator) JSON formatındaki poligon etiketlemeleri, Dataset Splitter ile eğitim ve doğrulama setlerine ayrılır. Yeni veriler eklendiğinde Dataset Merger mevcut dağılımı koruyarak birleştirme yapar. Dataset Cleaner, eğitim başlamadan önce altı farklı tanılama kontrolü çalıştırarak hatalı etiketlemeleri otomatik onarır.</p>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/maskrcnn-cleaner.svg" role="img"
+        aria-label="Etiketli bir cephe görselinde ve veri seti şeridinde dört etiketleme hatası sırayla bulunup onarılıyor: etiketi olmayan yetim görsel ayıklanıyor, çerçevenin dışına taşan köşe çerçeveye çekiliyor, kendini kesen poligonun köşeleri düzeliyor, alanı olmayan dejenere maske siliniyor. Sağdaki listede her denetim onaylanıyor.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
+        <figcaption>Dataset Cleaner eğitimden önce etiketleri denetler: sayfada adı geçen dört hata tek tek bulunur ve onarılır.</figcaption>
+      </figure>
+
       <div class="text-block reveal">
         <h2>EĞİTİM VE TESPİT</h2>
         <p>Eğitim modülü, ResNet-101 omurga ağı ve Feature Pyramid Network (FPN) üzerinden çok ölçekli özellik çıkarımı yapan Mask R-CNN mimarisini kullanır. MS COCO ön eğitimli ağırlıklardan transfer öğrenme uygulanır. Eğitilen model, Detection modülü ile yeni görseller üzerinde çıkarım yapar; duvar, pencere, kapı gibi mimari öğeleri sınıf etiketleri ve güven skorlarıyla birlikte tespit eder.</p>

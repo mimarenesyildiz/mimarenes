@@ -12,6 +12,7 @@ Ortak dil:
   - yazı yok ya da çok az; sayılar mono yazı tipiyle
 """
 import math
+import os
 import random
 
 rnd = random.Random()
@@ -155,6 +156,89 @@ def base_css_mobile(ns):
     """Dar ekranda çizim küçüldüğü için kalemi biraz kalınlaştırır (media sorgusunun içine konur)."""
     return (f".{ns} .ink{{stroke-width:2.2}}.{ns} .ink.h{{stroke-width:1.8}}"
             f".{ns} .fur{{stroke-width:2}}")
+
+
+# ------------------------------------------------------------------ zamanlanmış hareketler
+class Moves:
+    """Döngü içinde belli bir anda olan küçük hareketler için sınıf ve keyframes üretir.
+
+    Her (tür, an, süre) üçlüsü bir kez yazılır, aynısı yeniden kullanılır. Hareketler
+    döngünün sonunda, çizim görünmezken (dip) başa döner; bu yüzden hareketli parçalar
+    `dyn(...)` ile sarılmalıdır. Hareketsiz durum (animasyon kapalıyken) son durumdur.
+
+    Türler:
+      show   belirir                  hide   kaybolur (son durumda yoktur)
+      pop    ortasından büyür         draw   çizgi kendini çizer (pathLength="1" ister)
+      grow   tabandan yukarı büyür    growx  soldan sağa büyür
+      drop   yukarıdan yerine oturur
+    """
+
+    BASE = {"show": "", "hide": " h0", "pop": " pp", "draw": " dr", "grow": " gr", "growx": " gx", "drop": ""}
+
+    def __init__(self, ns, period, reset):
+        self.ns, self.period, self.reset = ns, period, reset
+        self.keys = {}
+
+    def p(self, t):
+        return pc(t / self.period * 100)
+
+    def cls(self, kind, t, dur=0.35):
+        key = (kind, round(t, 3), round(dur, 3))
+        if key not in self.keys:
+            self.keys[key] = f"k{len(self.keys)}"
+        return self.keys[key] + self.BASE[kind]
+
+    def base_css(self):
+        ns = self.ns
+        return (f".{ns} .dr{{stroke-dasharray:1 2}}.{ns} .pp{{transform-box:fill-box;transform-origin:50% 50%}}"
+                f".{ns} .gr{{transform-box:fill-box;transform-origin:50% 100%}}"
+                f".{ns} .gx{{transform-box:fill-box;transform-origin:0 50%}}.{ns} .h0{{opacity:0}}")
+
+    def css(self):
+        ns, p = self.ns, self.p
+        r0, r1 = p(self.reset - 0.01), p(self.reset)
+        loop = "var(--T) linear var(--d0) infinite backwards"
+        out = []
+        for (kind, t, dur), name in self.keys.items():
+            a, b = p(t), p(t + dur)
+            if kind == "show":
+                rows = f"0%,{a}%{{opacity:0}}{b}%,{r0}%{{opacity:1}}{r1}%,100%{{opacity:0}}"
+            elif kind == "hide":
+                rows = f"0%,{a}%{{opacity:1}}{b}%,{r0}%{{opacity:0}}{r1}%,100%{{opacity:1}}"
+            elif kind == "draw":
+                rows = (f"0%,{a}%{{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}}"
+                        f"{b}%,{r0}%{{stroke-dashoffset:0}}{r1}%,100%{{stroke-dashoffset:1.01}}")
+            elif kind == "drop":
+                up = "transform:translateY(-18px);opacity:0"
+                rows = (f"0%,{a}%{{{up};animation-timing-function:cubic-bezier(.3,0,.2,1)}}"
+                        f"{b}%,{r0}%{{transform:none;opacity:1}}{r1}%,100%{{{up}}}")
+            else:
+                zero = {"pop": "scale(0)", "grow": "scaleY(0)", "growx": "scaleX(0)"}[kind]
+                ease = "cubic-bezier(.3,1.5,.5,1)" if kind == "pop" else "cubic-bezier(.3,0,.2,1)"
+                rows = (f"0%,{a}%{{transform:{zero};animation-timing-function:{ease}}}"
+                        f"{b}%,{r0}%{{transform:none}}{r1}%,100%{{transform:{zero}}}")
+            out.append(f"@keyframes {ns}-{name}{{{rows}}}.{ns} .{name}{{animation:{ns}-{name} {loop}}}")
+        return "\n".join(out)
+
+
+def dyn(*parts):
+    """Her turda sönüp baştan başlayan parçaları sarar (.dyn sınıfına dip animasyonu verilir)."""
+    return '<g class="dyn">' + "".join(parts) + "</g>"
+
+
+def sibling(filename):
+    """Aynı klasördeki başka bir üreteci modül olarak yükler; ölçüler iki çizimde ortak kalsın diye.
+
+    Üreteçlerin adında tire olduğu için düz `import` ile alınamazlar. Yükleme dosya yazmaz
+    (üreteçler SVG'yi yalnız doğrudan çalıştırılınca yazar) ama o üretecin `seed` çağrısı
+    çalışır: çağıran üreteç kendi tohumunu yüklemeden sonra kurmalıdır.
+    """
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
+    spec = importlib.util.spec_from_file_location(os.path.splitext(filename)[0].replace("-", "_"), path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 # ------------------------------------------------------------------ SVG parçaları

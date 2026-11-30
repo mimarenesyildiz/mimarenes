@@ -1,0 +1,86 @@
+<svg class="mtfp" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
+<style>.mtfp{--ink:var(--gray-900,#1a1a1a);--ink2:var(--gray-600,#444);--ink3:var(--gray-400,#6b6b6b);--paper:var(--bg,#f8f8f8);--hot:var(--accent,#C56F34)}
+.mtfp .ink{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.mtfp .ink.h{stroke-width:1.2;opacity:.5}
+.mtfp .solid{fill:var(--ink)}
+.mtfp .poche{fill:var(--ink);fill-opacity:.1}
+.mtfp .fur{fill:none;stroke:var(--ink2);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.mtfp .top{fill:var(--hot);fill-opacity:.17;stroke:none}
+.mtfp .cover{fill:var(--paper);stroke:none}
+.mtfp text{font-family:var(--mono,'SF Mono','Fira Code',monospace);letter-spacing:0;font-variant-numeric:tabular-nums;user-select:none}
+.mtfp .draw{stroke-dasharray:1 2;animation:mtfp-draw var(--t,.8s) cubic-bezier(.45,0,.2,1) var(--d,0s) backwards}
+.mtfp .pop{transform-box:fill-box;transform-origin:50% 50%;animation:mtfp-pop var(--t,.35s) cubic-bezier(.3,1.5,.5,1) var(--d,0s) backwards}
+.mtfp .fade{animation:mtfp-fade var(--t,.5s) ease var(--d,0s) backwards}
+@keyframes mtfp-draw{from{stroke-dashoffset:1.01}}
+@keyframes mtfp-pop{from{transform:scale(0)}}
+@keyframes mtfp-fade{from{opacity:0}}
+.mtfp{--T:14.0s;--d0:1.2s}
+.mtfp .p1{transform:translate(40px,0)}
+.mtfp .p2{transform:translate(640px,0)}
+.mtfp .ml{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.mtfp .ml.u{stroke:var(--ink3);stroke-width:1.2}
+.mtfp .wash{fill:var(--hot);fill-opacity:.24}
+.mtfp .core{fill:none;stroke:var(--hot);stroke-width:1.5}
+.mtfp .cw{fill:var(--hot);fill-opacity:.14;animation:mtfp-cw var(--T) linear var(--d0) infinite backwards}
+.mtfp .dk{fill:var(--hot)}
+.mtfp .dn{font-size:12px;font-weight:600;fill:var(--paper)}
+.mtfp .ic{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.mtfp .dm{fill:none;stroke:var(--ink2);stroke-width:1.1;stroke-linecap:round}
+.mtfp .nm{font-size:12.5px;fill:var(--ink3)}
+.mtfp .pn{font-size:14.5px;font-weight:600;fill:var(--ink)}
+.mtfp .ps{font-size:12.5px;fill:var(--ink3)}
+.mtfp .fn{font-size:14px;font-weight:600;fill:var(--hot)}
+.mtfp .w0{animation:mtfp-w0 var(--T) linear var(--d0) infinite backwards}.mtfp .w1{animation:mtfp-w1 var(--T) linear var(--d0) infinite backwards}.mtfp .w2{animation:mtfp-w2 var(--T) linear var(--d0) infinite backwards}.mtfp .w3{animation:mtfp-w3 var(--T) linear var(--d0) infinite backwards}
+.mtfp .dr{stroke-dasharray:1 2}.mtfp .pp{transform-box:fill-box;transform-origin:50% 50%}.mtfp .gr{transform-box:fill-box;transform-origin:50% 100%}.mtfp .gx{transform-box:fill-box;transform-origin:0 50%}.mtfp .h0{opacity:0}
+.mtfp .dyn{animation:mtfp-dip var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-dip{0%,85.714%{opacity:1}88.571%,91.429%{opacity:0}94.286%,100%{opacity:1}}
+@keyframes mtfp-w0{0%,5.714%{fill-opacity:0}8.571%,18.571%{fill-opacity:.5}21.429%,89.214%{fill-opacity:.24}89.286%,100%{fill-opacity:0}}
+@keyframes mtfp-w1{0%,18.571%{fill-opacity:0}21.429%,31.429%{fill-opacity:.5}34.286%,89.214%{fill-opacity:.24}89.286%,100%{fill-opacity:0}}
+@keyframes mtfp-w2{0%,31.429%{fill-opacity:0}34.286%,44.286%{fill-opacity:.5}47.143%,89.214%{fill-opacity:.24}89.286%,100%{fill-opacity:0}}
+@keyframes mtfp-w3{0%,44.286%{fill-opacity:0}47.143%,58.571%{fill-opacity:.5}61.429%,89.214%{fill-opacity:.24}89.286%,100%{fill-opacity:0}}
+@keyframes mtfp-cw{0%,58.571%{fill-opacity:0}61.429%{fill-opacity:.4}68.571%,89.214%{fill-opacity:.14}89.286%,100%{fill-opacity:0}}
+@keyframes mtfp-k0{0%,7.143%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}9.643%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k0{animation:mtfp-k0 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k1{0%,20%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}22.5%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k1{animation:mtfp-k1 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k2{0%,32.857%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}35.357%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k2{animation:mtfp-k2 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k3{0%,45.714%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}48.214%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k3{animation:mtfp-k3 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k4{0%,5.714%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}8.214%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k4{animation:mtfp-k4 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k5{0%,7.857%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}14.286%,89.214%{stroke-dashoffset:0}89.286%,100%{stroke-dashoffset:1.01}}.mtfp .k5{animation:mtfp-k5 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k6{0%,7.143%{opacity:0}10%,89.214%{opacity:1}89.286%,100%{opacity:0}}.mtfp .k6{animation:mtfp-k6 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k7{0%,18.571%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}21.071%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k7{animation:mtfp-k7 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k8{0%,20.714%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}27.143%,89.214%{stroke-dashoffset:0}89.286%,100%{stroke-dashoffset:1.01}}.mtfp .k8{animation:mtfp-k8 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k9{0%,20%{opacity:0}22.857%,89.214%{opacity:1}89.286%,100%{opacity:0}}.mtfp .k9{animation:mtfp-k9 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k10{0%,31.429%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}33.929%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k10{animation:mtfp-k10 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k11{0%,33.571%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}40%,89.214%{stroke-dashoffset:0}89.286%,100%{stroke-dashoffset:1.01}}.mtfp .k11{animation:mtfp-k11 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k12{0%,32.857%{opacity:0}35.714%,89.214%{opacity:1}89.286%,100%{opacity:0}}.mtfp .k12{animation:mtfp-k12 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k13{0%,44.286%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}46.786%,89.214%{transform:none}89.286%,100%{transform:scale(0)}}.mtfp .k13{animation:mtfp-k13 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k14{0%,46.429%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}52.857%,89.214%{stroke-dashoffset:0}89.286%,100%{stroke-dashoffset:1.01}}.mtfp .k14{animation:mtfp-k14 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k15{0%,45.714%{opacity:0}48.571%,89.214%{opacity:1}89.286%,100%{opacity:0}}.mtfp .k15{animation:mtfp-k15 var(--T) linear var(--d0) infinite backwards}
+@keyframes mtfp-k16{0%,62.143%{opacity:0}65.714%,89.214%{opacity:1}89.286%,100%{opacity:0}}.mtfp .k16{animation:mtfp-k16 var(--T) linear var(--d0) infinite backwards}
+@media (min-width:769px) and (max-width:1100px){.mtfp .nm,.mtfp .ps{font-size:15px}.mtfp .pn{font-size:17px}.mtfp .fn{font-size:16.5px}.mtfp .dn{font-size:13px}}
+@media (max-width:768px){.mtfp .root{transform:scale(2)}.mtfp .p2{transform:translate(40px,400px)}.mtfp .ml{stroke-width:2.1}.mtfp .ml.u{stroke-width:1.5}.mtfp .core{stroke-width:1.9}.mtfp .ic,.mtfp .dm{stroke-width:1.5}.mtfp .nm,.mtfp .ps{font-size:15px}.mtfp .pn{font-size:17px}.mtfp .fn{font-size:16.5px}.mtfp .dn{font-size:13px}}</style>
+<g class="root">
+<g class="p1">
+<g class="dyn"><circle class="cw" cx="328.1" cy="213.9" r="90"/></g>
+<circle class="core draw" pathLength="1" cx="328.1" cy="213.9" r="90" style="--d:.2s;--t:.9s"/>
+<g class="fade" style="--d:0.25s"><g transform="translate(172.1 169.5) rotate(0)"><g class="dyn"><rect class="wash w1" x="-90" y="-18" width="180" height="36"/></g><path class="ml" d="M-92.3 -17.7Q0 -18.1 92.6 -18.1M89.6 -20.3Q90 0 89.7 20.3M92.2 18Q0 17.6 -92.4 17.7M-90.2 20Q-90 0 -90.1 -20"/></g></g>
+<g class="fade" style="--d:0.31s"><g transform="translate(269.3 95.7) rotate(30)"><path class="ml u" d="M-92.5 -17.8Q0 -17.9 92.3 -17.8M89.9 -20.4Q90 0 90.3 20.3M92.2 17.8Q0 17.7 -92.5 18M-89.9 20.1Q-90 0 -90.3 -20.5"/></g></g>
+<g class="fade" style="--d:0.37s"><g transform="translate(377.3 131.7) rotate(60)"><g class="dyn"><rect class="wash w2" x="-90" y="-18" width="180" height="36"/></g><path class="ml" d="M-92.3 -18.3Q0 -18.2 92.5 -17.9M90.3 -20.5Q90 0 90.2 20M92.5 18.3Q0 18.2 -91.9 18.4M-90.4 20.5Q-90 0 -90.2 -20.2"/></g></g>
+<g class="fade" style="--d:0.43s"><g transform="translate(398.9 226.5) rotate(90)"><g class="dyn"><rect class="wash w3" x="-90" y="-18" width="180" height="36"/></g><path class="ml" d="M-92.3 -17.8Q0 -18 92.6 -18.3M89.6 -20.1Q90 0 89.7 20.1M92.5 18.4Q0 18 -91.9 18.1M-90.2 20.4Q-90.1 0 -89.6 -20"/></g></g>
+<g class="fade" style="--d:0.49s"><g transform="translate(332.3 285.9) rotate(120)"><g class="dyn"><rect class="wash w0" x="-90" y="-18" width="180" height="36"/></g><path class="ml" d="M-92.6 -18.1Q0 -18.3 92.4 -17.7M89.7 -20.5Q90 0 89.9 19.9M92.4 18.3Q0 17.9 -92.5 17.8M-89.7 20.2Q-90 0 -90 -20.5"/></g></g>
+<g class="fade" style="--d:0.55s"><g transform="translate(250.1 258.3) rotate(150)"><g class="dyn"><rect class="wash w0" x="-90" y="-18" width="180" height="36"/></g><path class="ml" d="M-92.1 -18.3Q0 -18.2 91.8 -18.2M89.7 -19.9Q90 0 90.1 20.5M92 17.7Q0 18.2 -92.3 17.9M-89.9 20.1Q-90.1 0 -89.6 -20"/></g></g>
+<g class="fade" style="--d:0.61s"><g transform="translate(229.1 213.9) rotate(180)"><g class="dyn"><rect class="wash w1" x="-90" y="-18" width="180" height="36"/></g><path class="ml" d="M-92 -18.3Q0 -17.6 91.8 -17.7M89.9 -19.9Q90 0 90.3 20M92.5 17.9Q0 17.6 -92.5 18.1M-89.8 20Q-90 0 -90.1 -20"/></g></g>
+<g class="dyn"><g class="k0 pp"><circle class="dk" cx="305.3" cy="332.7" r="10"/><text class="dn" x="305.3" y="336.9" text-anchor="middle">1</text></g><g class="k0 pp"><circle class="dk" cx="203.3" cy="285.3" r="10"/><text class="dn" x="203.3" y="289.5" text-anchor="middle">1</text></g><g class="k1 pp"><circle class="dk" cx="118.1" cy="169.5" r="10"/><text class="dn" x="118.1" y="173.7" text-anchor="middle">2</text></g><g class="k1 pp"><circle class="dk" cx="175.1" cy="213.9" r="10"/><text class="dn" x="175.1" y="218.1" text-anchor="middle">2</text></g><g class="k2 pp"><circle class="dk" cx="350.3" cy="85" r="10"/><text class="dn" x="350.3" y="89.2" text-anchor="middle">3</text></g><g class="k3 pp"><circle class="dk" cx="398.9" cy="280.5" r="10"/><text class="dn" x="398.9" y="284.7" text-anchor="middle">4</text></g></g>
+</g>
+<g class="p2">
+<g class="fade" style="--d:.5s"><path class="dm" d="M40 70H220M40 65v10M220 65v10M232 82V118M227 82h10M227 118h10"/><text class="nm" x="130" y="62" text-anchor="middle">40 m</text><text class="nm" x="240" y="104.5">8 m</text></g>
+<path class="ml fade" d="M37.8 81.7Q130 81.8 222.2 82.2M220 79.9Q220 100 220.4 120M222 117.8Q130 117.7 38.1 117.8M39.9 120Q39.9 100 40.3 80" style="--d:0.4s"/>
+<g class="dyn"><rect class="wash w0" x="40" y="82" width="180" height="36"/><g class="k4 pp"><circle class="dk" cx="14" cy="100" r="10"/><text class="dn" x="14" y="104.2" text-anchor="middle">1</text></g><g transform="translate(40 100)"><path class="ic k5 dr" pathLength="1" d="M14 -11h16v8h-16zM14 3h16v8h-16zM41 -11h16v8h-16zM41 3h16v8h-16zM68 -11h16v8h-16zM68 3h16v8h-16zM95 -11h16v8h-16zM95 3h16v8h-16zM122 -11h16v8h-16zM122 3h16v8h-16zM149 -11h16v8h-16zM149 3h16v8h-16z"/></g><g class="k6"><text class="pn" x="282" y="101" data-en="teaching workshops">eğitim atölyeleri</text><text class="ps" x="282" y="119" data-en="2 wings">2 kol</text></g></g>
+<path class="ml fade" d="M37.8 158Q130 158.3 222.3 158.3M219.7 155.7Q220.1 176 220.3 196.2M221.8 194.1Q130 193.7 37.9 194.1M40.2 196.3Q40 176 40.3 156.2" style="--d:0.48s"/>
+<g class="dyn"><rect class="wash w1" x="40" y="158" width="180" height="36"/><g class="k7 pp"><circle class="dk" cx="14" cy="176" r="10"/><text class="dn" x="14" y="180.2" text-anchor="middle">2</text></g><g transform="translate(40 176)"><path class="ic k8 dr" pathLength="1" d="M16 -12V12M44 -13Q51 0 44 13M63 -13Q70 0 63 13M82 -13Q89 0 82 13M101 -13Q108 0 101 13M120 -13Q127 0 120 13M139 -13Q146 0 139 13M158 -13Q165 0 158 13"/></g><g class="k9"><text class="pn" x="282" y="177" data-en="multi-purpose hall">çok amaçlı salon</text><text class="ps" x="282" y="195" data-en="2 wings">2 kol</text></g></g>
+<path class="ml fade" d="M38 234.3Q130 234.4 222.2 234.2M219.8 231.8Q220 252 219.9 272.3M222.3 269.9Q130 270.3 38.2 269.6M39.8 272Q40 252 39.9 231.6" style="--d:0.56s"/>
+<g class="dyn"><rect class="wash w2" x="40" y="234" width="180" height="36"/><g class="k10 pp"><circle class="dk" cx="14" cy="252" r="10"/><text class="dn" x="14" y="256.2" text-anchor="middle">3</text></g><g transform="translate(40 252)"><path class="ic k11 dr" pathLength="1" d="M8 5H172M30 -18V5M58 -18V5M86 -18V5M114 -18V5M142 -18V5"/></g><g class="k12"><text class="pn" x="282" y="253" data-en="administrative units">idari birimler</text><text class="ps" x="282" y="271" data-en="1 wing">1 kol</text></g></g>
+<path class="ml fade" d="M37.8 310Q130 309.9 222.6 309.8M220 307.8Q220 328 220 347.9M222.4 346.1Q130 346.1 38.2 346.1M39.8 348.2Q39.9 328 40.3 307.9" style="--d:0.64s"/>
+<g class="dyn"><rect class="wash w3" x="40" y="310" width="180" height="36"/><g class="k13 pp"><circle class="dk" cx="14" cy="328" r="10"/><text class="dn" x="14" y="332.2" text-anchor="middle">4</text></g><g transform="translate(40 328)"><path class="ic k14 dr" pathLength="1" d="M18.5 -7a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0ZM44.5 6a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0ZM70.5 -7a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0ZM96.5 6a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0ZM122.5 -7a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0ZM148.5 6a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0Z"/></g><g class="k15"><text class="pn" x="282" y="329" data-en="cafeteria">kafeterya</text><text class="ps" x="282" y="347" data-en="1 wing">1 kol</text></g></g>
+<g class="dyn"><g class="k16"><text class="fn" x="4" y="384" data-en="separate wings, one shared centre">ayrı kollar, ortak merkez</text></g></g>
+</g>
+</g></svg>

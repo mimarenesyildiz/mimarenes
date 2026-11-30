@@ -274,6 +274,12 @@
         <p>The process begins with preparing a labeled image dataset. Polygon annotations in VIA (VGG Image Annotator) JSON format are split into training and validation sets with the Dataset Splitter. When new data arrives, the Dataset Merger integrates it while preserving the existing distribution. Before training starts, the Dataset Cleaner runs six diagnostic checks and automatically repairs faulty annotations.</p>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/maskrcnn-cleaner.svg" role="img"
+        aria-label="On a labelled façade image and a dataset strip, four annotation errors are found and repaired in turn: the orphaned image without a label is set aside, the vertex outside the frame is pulled back to the frame, the vertices of the self-intersecting polygon are put in order, and the degenerate mask with no area is deleted. Each check is ticked off in the list on the right.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
+        <figcaption>The Dataset Cleaner checks the annotations before training: the four errors named on this page are found and repaired one by one.</figcaption>
+      </figure>
+
       <div class="text-block reveal">
         <h2>TRAINING AND DETECTION</h2>
         <p>The training module uses the Mask R-CNN architecture, extracting multi-scale features through a ResNet-101 backbone and a Feature Pyramid Network (FPN). Transfer learning is applied from MS COCO pre-trained weights. The trained model then runs inference on new images through the Detection module, identifying architectural elements such as walls, windows and doors along with class labels and confidence scores.</p>
