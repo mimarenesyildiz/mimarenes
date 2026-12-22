@@ -65,7 +65,7 @@ CHAIR = (9 * hdr.K / HM, 26 * hdr.K / HM)            # oturak: gözün önünde 
 MARGIN = hdr.MARGIN / HM                             # perde, çizgiyi kestiği yerin bu kadar altına iner
 
 # ------------------------------------------------------------------ plan (panel içi koordinat)
-W, H = 1200, 336
+W, H = 1200, 352
 PX = (40.0, 640.0)             # panellerin sol kenarı
 PANEL_W = 520.0
 M = 45.0                       # 1 metre
@@ -76,7 +76,7 @@ WINS = ((0.40, 1.60), (2.00, 3.20))                  # bir odadaki pencereler (o
 WIN_W = WINS[0][1] - WINS[0][0]
 DESK_W = 1.40
 CHAIR_W = 0.46
-Y_OUT = 112.0                  # cephenin dış yüzü
+Y_OUT = 128.0                  # cephenin dış yüzü
 Y_IN = Y_OUT + REVEAL * M      # perde düzlemi (cephenin iç yüzü)
 Y_GLASS = Y_IN - GLASS * M
 Y_BL = Y_IN + 2.0              # perde çizgisi
@@ -172,16 +172,37 @@ def retreat(a):
 
 # güneş simgesi: plandaki yönü gösterir, cephenin önünde yatık bir yay üstünde yürür
 SUN_R = 8.0
+SUN_EXT = SUN_R + 7.0          # simgenin, ışın çizgileriyle birlikte yarıçapı
 SUN_G = 200.0                  # yay, yön çizgisinin plandaki dayanağından bu kadar yukarıda
-SUN_Y, SUN_SAG = 78.0, 8.0
+SUN_Y, SUN_SAG = 80.0, 8.0
+PATH_PAD = 25.0                # noktalı yol, simgenin yürüdüğü aralığın iki yanına bu kadar taşar
+
+
+def sun_x(a):
+    return XC + SUN_G * math.tan(math.radians(a))
+
+
+SUN_X = (sun_x(A_START), sun_x(A_END))               # simgenin yürüdüğü aralık
+PATH_X = (SUN_X[0] - PATH_PAD, SUN_X[1] + PATH_PAD)  # noktalı yolun çizildiği aralık
+
+
+def sun_y(x):
+    u = (x - (SUN_X[0] + SUN_X[1]) / 2) / ((SUN_X[1] - SUN_X[0]) / 2)
+    return SUN_Y + SUN_SAG * u * u
 
 
 def sun_xy(a):
-    xa = XC + SUN_G * math.tan(math.radians(A_START))
-    xb = XC + SUN_G * math.tan(math.radians(A_END))
-    x = XC + SUN_G * math.tan(math.radians(a))
-    u = (x - (xa + xb) / 2) / ((xb - xa) / 2)
-    return x, SUN_Y + SUN_SAG * u * u
+    x = sun_x(a)
+    return x, sun_y(x)
+
+
+# tek ışık ölçer: cephenin dış yüzünde yarım kubbe, üstünde iki algı yayı
+DOME_R = 6.0
+ARCS = (10.5, 15.0)
+
+# yazılar: başlık ve alt başlığın taban çizgisi; alt başlığın alt ucu (ç, ş kuyrukları)
+TT_Y, SUB_Y = 30.0, 50.0
+SUB_BOTTOM = SUB_Y + 4.0
 
 
 # ------------------------------------------------------------------ zamanlama (sn)
@@ -345,13 +366,12 @@ def sight_lines():
 
 
 def sun(dl):
-    a0, a1 = A_START - 7, A_END + 7
-    pts = [sun_xy(a0 + (a1 - a0) * k / 20) for k in range(21)]
-    path = "M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts)
+    xs = [PATH_X[0] + (PATH_X[1] - PATH_X[0]) * k / 20 for k in range(21)]
+    path = "M" + "L".join(f"{f(x)} {f(sun_y(x))}" for x in xs)
     ticks = ""
     for k in range(8):
         a = math.radians(45 * k + 22.5)
-        ticks += f"M{f((SUN_R + 3) * math.cos(a))} {f((SUN_R + 3) * math.sin(a))}L{f((SUN_R + 7) * math.cos(a))} {f((SUN_R + 7) * math.sin(a))}"
+        ticks += f"M{f((SUN_R + 3) * math.cos(a))} {f((SUN_R + 3) * math.sin(a))}L{f(SUN_EXT * math.cos(a))} {f(SUN_EXT * math.sin(a))}"
     icon = (f'<g class="sunp"><g class="{MV.cls("pop", T_SUN, 0.4)}">{kit.wash_round(-1.8, -1.4, SUN_R + 4)}'
             f'<circle class="sun" cx="0" cy="0" r="{f(SUN_R)}"/><path class="sunr" d="{ticks}"/></g></g>')
     return [f'<path class="pth fade" d="{path}" style="{d_(dl + 1.4)}"/>', dyn(icon)]
@@ -359,9 +379,9 @@ def sun(dl):
 
 def sensor(dl):
     """Tek ışık ölçer: cephenin dış yüzünde, orta odanın iki penceresi arasındaki dolu duvarda."""
-    dome = f"M{f(XC - 6)} {f(Y_OUT)}A6 6 0 0 1 {f(XC + 6)} {f(Y_OUT)}Z"
+    dome = f"M{f(XC - DOME_R)} {f(Y_OUT)}A{f(DOME_R)} {f(DOME_R)} 0 0 1 {f(XC + DOME_R)} {f(Y_OUT)}Z"
     arcs = []
-    for k, r in enumerate((10.5, 15.0)):
+    for k, r in enumerate(ARCS):
         dx, dy = r * math.sin(math.radians(52)), r * math.cos(math.radians(52))
         arcs.append(f'<path class="sns {MV.cls("show", T_SENSE + 0.15 * k, 0.25)}" '
                     f'd="M{f(XC - dx)} {f(Y_OUT - dy)}A{f(r)} {f(r)} 0 0 1 {f(XC + dx)} {f(Y_OUT - dy)}"/>')
@@ -373,8 +393,8 @@ def titles(kind, dl):
         tt, sb = ("tek ışık ölçer", "single photosensor"), ("cepheyi korur", "protects the façade")
     else:
         tt, sb = ("ShadeAI", None), ("çalışanın noktasını korur", "protects the person's position")
-    return [text(X0, 30, tt[0], "tt fade", tt[1], f' style="{d_(dl + .2)}"'),
-            text(X0, 50, sb[0], "sb fade", sb[1], f' style="{d_(dl + .35)}"')]
+    return [text(X0, TT_Y, tt[0], "tt fade", tt[1], f' style="{d_(dl + .2)}"'),
+            text(X0, SUB_Y, sb[0], "sb fade", sb[1], f' style="{d_(dl + .35)}"')]
 
 
 def panel(kind, cls, dl):
@@ -486,7 +506,7 @@ def build():
 
 
 Y_SKY = 58.0                   # dış ışın demetlerinin göründüğü bölgenin üstü
-Y_LINE = Y_OUT - 34.0          # oturma yerinden güneşe çizgi cephenin bu kadar dışına uzanır
+Y_LINE = Y_OUT - 24.0          # oturma yerinden güneşe çizgi cephenin bu kadar dışına uzanır
 
 
 def check():
@@ -529,13 +549,23 @@ def check():
             lo, hi = aperture(A_START, *w)
             x = cross_x(sx, A_START)
             assert x < lo - HEAD_R - 0.08 or x > hi + HEAD_R + 0.08, (name, j2)
-    # güneş simgesi: cephenin dışında, başlık yazısının altında, ölçere değmez
-    for k in range(0, 101):
-        a = A_START - 7 + (A_END - A_START + 14) * k / 100
-        x, y = sun_xy(a)
-        assert 54 + 8 < y - SUN_R - 7 and y + SUN_R + 7 < Y_OUT - 4 and SUN_R + 8 < x < PANEL_W - SUN_R - 8
-        assert abs(x - XC) > 6 + SUN_R + 9 or y + SUN_R + 7 < Y_OUT - 15 - 2
-    assert Y_SKY < Y_LINE < Y_OUT and Y_BOT + 12 < H
+    # güneş simgesi, noktalı yolunun her yerinde: alt başlığın altında, cephenin dışında, panelin içinde;
+    # ölçerin üstünden geçerken algı yaylarına değmez
+    path = [(x, sun_y(x)) for x in (PATH_X[0] + (PATH_X[1] - PATH_X[0]) * k / 100 for k in range(101))]
+    for x, y in path:
+        assert SUB_BOTTOM + 8 < y - SUN_EXT and y + SUN_EXT < Y_OUT - 4 and SUN_R + 8 < x < PANEL_W - SUN_R - 8
+        assert abs(x - XC) > DOME_R + SUN_EXT + 2 or y + SUN_EXT < Y_OUT - ARCS[-1] - 2
+    assert PATH_PAD > SUN_EXT + 6                                      # yol, simgenin iki yanında da görünür
+    assert Y_SKY < Y_LINE < Y_OUT - 16 and Y_BOT + 12 < H              # çizgi cephenin dışına taşar
+    # oturma yerinden güneşe çizginin ucu: panelin içinde; noktalı yola ve güneş simgesine değmez
+    for name, (room, sx, j) in WSEATS.items():
+        t0 = HITS[(room, j)][1]
+        for k in range(0, 101):
+            a = a_of(t0 + (T_MOVE1 - t0) * k / 100)
+            ex = rx(room, sx) + (ry(SEAT) - Y_LINE) * math.tan(math.radians(a))
+            assert 6 < ex < PANEL_W - 6, (name, a)
+            assert min(math.hypot(ex - x, Y_LINE - y) for x, y in path) > 18, (name, a)
+            assert math.hypot(ex - sun_x(a), Y_LINE - sun_y(sun_x(a))) > SUN_EXT + 12, (name, a)
     # yerleşim: iki panel çerçevenin içinde; dar ekranda (2 kat) bir panel sığar
     assert PX[0] + PANEL_W <= 600 and PX[1] + PANEL_W <= W - 20 and PX[1] - (PX[0] + PANEL_W) >= 60
     for s in ("çalışanın noktasını korur", "protects the person's position", "single photosensor"):

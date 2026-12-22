@@ -1,0 +1,133 @@
+<svg class="msr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
+<style>.msr{--ink:var(--gray-900,#1a1a1a);--ink2:var(--gray-600,#444);--ink3:var(--gray-400,#6b6b6b);--paper:var(--bg,#f8f8f8);--hot:var(--accent,#C56F34)}
+.msr .ink{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.msr .ink.h{stroke-width:1.2;opacity:.5}
+.msr .solid{fill:var(--ink)}
+.msr .poche{fill:var(--ink);fill-opacity:.1}
+.msr .fur{fill:none;stroke:var(--ink2);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.msr .top{fill:var(--hot);fill-opacity:.17;stroke:none}
+.msr .cover{fill:var(--paper);stroke:none}
+.msr text{font-family:var(--mono,'SF Mono','Fira Code',monospace);letter-spacing:0;font-variant-numeric:tabular-nums;user-select:none}
+.msr .draw{stroke-dasharray:1 2;animation:msr-draw var(--t,.8s) cubic-bezier(.45,0,.2,1) var(--d,0s) backwards}
+.msr .pop{transform-box:fill-box;transform-origin:50% 50%;animation:msr-pop var(--t,.35s) cubic-bezier(.3,1.5,.5,1) var(--d,0s) backwards}
+.msr .fade{animation:msr-fade var(--t,.5s) ease var(--d,0s) backwards}
+@keyframes msr-draw{from{stroke-dashoffset:1.01}}
+@keyframes msr-pop{from{transform:scale(0)}}
+@keyframes msr-fade{from{opacity:0}}
+.msr{--T:12.0s;--d0:2.4s}
+.msr .s0{transform:translate(-40px,-16px)}.msr .s1{transform:translate(246.667px,-16px)}.msr .s2{transform:translate(533.333px,-16px)}.msr .s3{transform:translate(820px,-16px)}
+.msr .gls{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linecap:round}
+.msr .per{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.msr .head{fill:var(--paper);stroke:var(--ink);stroke-width:1.7}
+.msr .eye{fill:var(--ink2)}
+.msr .sun{fill:var(--paper);stroke:var(--hot);stroke-width:2.2}
+.msr .sunr{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round}
+.msr .ray{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round}
+.msr .glr{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round}
+.msr .dot{fill:var(--hot)}
+.msr .lit{fill:none;stroke:var(--hot);stroke-width:3;stroke-linecap:round}
+.msr .trk{fill:var(--ink);fill-opacity:.07}
+.msr .tk{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.msr .fl{transform-box:fill-box;transform-origin:0 50%;animation:msr-fl var(--T) linear var(--d0) infinite backwards}
+.msr .f0{fill:var(--ink2)}
+.msr .f1{fill:var(--hot);animation:msr-f1 var(--T) linear var(--d0) infinite backwards}
+.msr .cap{font-size:15px}.msr .st{font-size:15px}.msr .flag{font-size:13px}.msr .num{font-size:14px}.msr .bn{font-size:14px}
+.msr .cap,.msr .st,.msr .num{fill:var(--ink2)}
+.msr .flag,.msr .bn{fill:var(--ink3)}
+.msr .b2{fill:var(--hot)}
+.msr .c0{animation:msr-c0 var(--T) linear var(--d0) infinite backwards}.msr .c1{animation:msr-c1 var(--T) linear var(--d0) infinite backwards}.msr .c2{animation:msr-c2 var(--T) linear var(--d0) infinite backwards}.msr .c3{animation:msr-c3 var(--T) linear var(--d0) infinite backwards}.msr .b0{animation:msr-b0 var(--T) linear var(--d0) infinite backwards}.msr .b1{animation:msr-b1 var(--T) linear var(--d0) infinite backwards}.msr .b2{animation:msr-b2 var(--T) linear var(--d0) infinite backwards}
+.msr .narrow{display:none}
+.msr .dr{stroke-dasharray:1 2}.msr .pp{transform-box:fill-box;transform-origin:50% 50%}.msr .gr{transform-box:fill-box;transform-origin:50% 100%}.msr .gx{transform-box:fill-box;transform-origin:0 50%}.msr .h0{opacity:0}
+.msr .dyn{animation:msr-dip var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-fl{0%,14.167%{transform:scaleX(0);animation-timing-function:cubic-bezier(.45,0,.2,1)}20%,29.167%{transform:scaleX(0.25);animation-timing-function:cubic-bezier(.45,0,.2,1)}35%,44.167%{transform:scaleX(0.5);animation-timing-function:cubic-bezier(.45,0,.2,1)}50%,59.167%{transform:scaleX(0.75);animation-timing-function:cubic-bezier(.45,0,.2,1)}65%,92.417%{transform:none}92.5%,100%{transform:scaleX(0)}}
+@keyframes msr-f1{0%,60.787%{opacity:0}62.453%,92.417%{opacity:1}92.5%,100%{opacity:0}}
+@keyframes msr-b0{0%,14.167%{fill:var(--ink3)}15.833%,30.364%{fill:var(--ink)}32.03%,100%{fill:var(--ink3)}}
+@keyframes msr-b1{0%,30.364%{fill:var(--ink3)}32.03%,60.787%{fill:var(--ink)}62.453%,100%{fill:var(--ink3)}}
+@keyframes msr-b2{0%,60.787%{fill:var(--ink3)}62.453%,88.333%{fill:var(--hot)}91.667%,100%{fill:var(--ink3)}}
+@keyframes msr-c0{0%,13.333%{fill:var(--ink3)}15.833%,88.333%{fill:var(--ink2)}91.667%,100%{fill:var(--ink3)}}
+@keyframes msr-c1{0%,28.333%{fill:var(--ink3)}30.833%,88.333%{fill:var(--ink2)}91.667%,100%{fill:var(--ink3)}}
+@keyframes msr-c2{0%,43.333%{fill:var(--ink3)}45.833%,88.333%{fill:var(--ink2)}91.667%,100%{fill:var(--ink3)}}
+@keyframes msr-c3{0%,58.333%{fill:var(--ink3)}60.833%,88.333%{fill:var(--ink2)}91.667%,100%{fill:var(--ink3)}}
+@keyframes msr-dip{0%,88.333%{opacity:1}91.667%,95%{opacity:0}98.333%,100%{opacity:1}}
+@keyframes msr-k0{0%,6.667%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}10%,92.417%{transform:none}92.5%,100%{transform:scale(0)}}.msr .k0{animation:msr-k0 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k1{0%,9.167%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}13.333%,92.417%{stroke-dashoffset:0}92.5%,100%{stroke-dashoffset:1.01}}.msr .k1{animation:msr-k1 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k2{0%,13.333%{opacity:0}15.833%,92.417%{opacity:1}92.5%,100%{opacity:0}}.msr .k2{animation:msr-k2 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k3{0%,21.667%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}25%,92.417%{transform:none}92.5%,100%{transform:scale(0)}}.msr .k3{animation:msr-k3 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k4{0%,24.167%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}28.333%,92.417%{stroke-dashoffset:0}92.5%,100%{stroke-dashoffset:1.01}}.msr .k4{animation:msr-k4 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k5{0%,28.333%{opacity:0}30.833%,92.417%{opacity:1}92.5%,100%{opacity:0}}.msr .k5{animation:msr-k5 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k6{0%,36.667%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}40%,92.417%{transform:none}92.5%,100%{transform:scale(0)}}.msr .k6{animation:msr-k6 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k7{0%,39.167%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}43.333%,92.417%{stroke-dashoffset:0}92.5%,100%{stroke-dashoffset:1.01}}.msr .k7{animation:msr-k7 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k8{0%,43.333%{opacity:0}45.833%,92.417%{opacity:1}92.5%,100%{opacity:0}}.msr .k8{animation:msr-k8 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k9{0%,51.667%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}55%,92.417%{transform:none}92.5%,100%{transform:scale(0)}}.msr .k9{animation:msr-k9 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k10{0%,54.167%{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}58.333%,92.417%{stroke-dashoffset:0}92.5%,100%{stroke-dashoffset:1.01}}.msr .k10{animation:msr-k10 var(--T) linear var(--d0) infinite backwards}
+@keyframes msr-k11{0%,58.333%{opacity:0}60.833%,92.417%{opacity:1}92.5%,100%{opacity:0}}.msr .k11{animation:msr-k11 var(--T) linear var(--d0) infinite backwards}
+@media (min-width:769px) and (max-width:1100px){.msr .cap{font-size:18px}.msr .st{font-size:17.5px}.msr .flag{font-size:15.5px}.msr .num{font-size:16.5px}.msr .bn{font-size:16.5px}}
+@media (max-width:768px){.msr .root{transform:scale(2)}.msr .s0{transform:translate(-52px,-16px)}.msr .s1{transform:translate(232px,-16px)}.msr .s2{transform:translate(-52px,336px)}.msr .s3{transform:translate(232px,336px)}.msr .wide{display:none}.msr .narrow{display:inline}.msr .ink{stroke-width:2.2}.msr .ink.h{stroke-width:1.8}.msr .fur{stroke-width:2}.msr .gls{stroke-width:1.6}.msr .per,.msr .head{stroke-width:2.2}.msr .sun{stroke-width:2.8}.msr .sunr,.msr .ray,.msr .glr{stroke-width:2.1}.msr .lit{stroke-width:3.6}.msr .tk{stroke-width:1.8}.msr .cap{font-size:18px}.msr .st{font-size:18px}.msr .flag{font-size:16px}.msr .num{font-size:17px}.msr .bn{font-size:17px}}</style>
+<defs><clipPath id="msr-cut"><rect x="80" y="30" width="260" height="308"/></clipPath></defs>
+<g class="root">
+<g class="s0">
+<g clip-path="url(#msr-cut)">
+<path class="solid fade" d="M-0.2 318.1L265.8 317.6L266.1 335.6L-0.4 335.8ZM0 51.8L265.6 52.1L265.9 71.7L-0.3 72.3ZM254.9 71.3L265.7 71L266.4 93.8L255.1 93.8Z" style="--d:0.1s"/>
+<path class="ink draw" pathLength="1" d="M0.2 94.1Q120.5 93.8 241.1 93.9" style="--d:0.4s;--t:0.8s"/>
+<path class="gls draw" pathLength="1" d="M258.1 94.2Q258.2 206 257.7 318.1M262.3 94.1Q261.7 206 262.2 318.1" style="--d:0.6s;--t:0.8s"/>
+<path class="ink h fade" d="M259.9 0.1Q260 26 259.8 52.1" style="--d:0.9s"/>
+<g class="fade" style="--d:1.3s"><path class="fur" d="M159.4 259.1Q193.5 258.9 227.8 259.1M226 257.1Q226 260.8 226.1 264.2M227.7 262.7Q193.5 262.9 159.5 262.8M161 264.5Q161 260.8 161 257.3M177.1 262.8Q177.1 290.4 177 318.1M210.2 262.7Q209.8 290.4 210.1 317.7M117.1 282.2Q133.9 282 150.7 282M118.1 282.1Q116.3 261 114.6 240.1M133.5 281.8Q133.5 298.5 133.3 315.1M122.1 316Q133.4 316 144.9 315.9"/><path class="per" d="M131.8 229.4Q128.7 253 125.5 276.1M126 277.4Q142 276.3 158.2 275.3M158.5 275.3Q159.6 294.7 161.3 314.2M161.3 315.7Q166.8 315.5 172.8 315.4M130.6 238.6Q135.8 248.2 141.1 257.4M141.3 257.9Q152.5 256.7 163.6 255.9"/><path class="head" d="M124.9 220.6a9.0 9.0 0 1 0 18.0 0a9.0 9.0 0 1 0 -18.0 0Z"/><circle class="eye" cx="142" cy="222" r="2.6"/></g>
+<path class="solid pop" d="M240.9 93.9L259.1 94.3L259.1 106L240.9 105.7Z" style="--d:1.1s"/>
+</g>
+<g class="dyn"><g class="k2"><path class="glr" d="M145.4 217.1L149.5 211.4M147 218.6L152.8 214.7M147.9 223.2L154.7 224.7M147 225.3L152.9 229.1"/><circle class="dot" cx="142" cy="222" r="2.8"/></g><path class="ray k1 dr" pathLength="1" d="M297.3 191.8L145.9 221.2"/><g class="k0 pp"><path class="top" d="M329 187Q328 193 325 200Q321 206 315 206Q309 206 303 203Q297 200 296 195Q295 190 297 184Q298 178 301 176Q305 174 313 174Q322 174 326 177Q329 180 329 187Z"/><circle class="sun" cx="312" cy="189" r="12"/><path class="sunr" d="M326.8 195.1L331.4 197M318.1 203.7L320 208.4M305.9 203.7L304 208.4M297.2 195.1L292.6 197M297.2 182.8L292.6 180.9M305.9 174.2L304 169.6M318.1 174.2L320 169.6M326.8 182.8L331.4 180.9"/></g></g>
+<g class="fade" style="--d:1.6s"><text class="cap c0" x="210" y="362" data-en="glare in the eyes" text-anchor="middle">gözde kamaşma</text></g>
+</g>
+<g class="s1">
+<g clip-path="url(#msr-cut)">
+<path class="solid fade" d="M-0.1 318.2L266 318L265.6 335.8L-0.3 335.9ZM-0.1 51.9L265.6 51.7L266.3 72.3L-0 72.4ZM254.8 70.7L265.7 70.9L266.4 94L254.7 93.9Z" style="--d:0.25s"/>
+<path class="ink draw" pathLength="1" d="M-0.2 93.8Q120.5 94.3 241.3 93.6" style="--d:0.55s;--t:0.8s"/>
+<path class="gls draw" pathLength="1" d="M257.7 93.7Q258.2 206 258 318.1M262.2 94.2Q261.9 206 262.2 318" style="--d:0.75s;--t:0.8s"/>
+<path class="ink h fade" d="M260.2 -0.2Q260.1 26 259.8 52.2" style="--d:1.05s"/>
+<g class="fade" style="--d:1.45s"><path class="fur" d="M159.4 258.7Q193.5 258.7 227.6 258.6M225.8 257.1Q226 260.8 225.8 264.6M227.6 262.9Q193.5 262.9 159.4 262.6M161 264.2Q161 260.8 160.8 257.2M176.7 262.6Q176.8 290.4 177.1 317.9M210.3 263Q210.1 290.4 210.1 318.2M117.1 282.2Q133.9 282 150.4 282.2M118 282.2Q116.4 261 114.5 240M133.2 281.8Q133.3 298.5 133.4 315.1M121.9 315.9Q133.4 316.1 144.6 315.9"/><path class="per" d="M131.6 229.7Q128.7 253 125.8 276.4M126.1 277.2Q142 276.3 158 275.3M158.4 275.5Q159.6 294.7 160.9 313.9M161.1 315.4Q166.8 315.5 172.5 315.3M130.4 238.5Q135.8 248.2 141 257.8M141.1 258Q152.5 256.7 164.1 255.7"/><path class="head" d="M124.9 220.6a9.0 9.0 0 1 0 18.0 0a9.0 9.0 0 1 0 -18.0 0Z"/><circle class="eye" cx="142" cy="222" r="2.6"/></g>
+<path class="solid pop" d="M240.9 94.2L259.2 94.1L259.3 105.8L241.2 105.7Z" style="--d:1.25s"/>
+</g>
+<g class="dyn"><g class="k5"><path class="top" d="M147 245Q148 250 147 253Q145 257 138 258Q132 260 128 258Q124 257 122 252Q120 248 121 244Q122 240 126 236Q130 233 135 234Q141 234 144 237Q146 239 147 245Z"/><path class="lit" d="M130.6 238.7L141 257.7"/></g><path class="ray k4 dr" pathLength="1" d="M299.3 143.5L138.2 244.2"/><g class="k3 pp"><path class="top" d="M329 133Q331 140 327 145Q322 151 316 153Q309 155 304 152Q298 149 295 142Q293 135 295 129Q296 123 303 121Q310 118 315 119Q320 121 324 123Q327 126 329 133Z"/><circle class="sun" cx="312" cy="135.5" r="12"/><path class="sunr" d="M326.8 141.7L331.4 143.6M318.1 150.3L320 154.9M305.9 150.3L304 154.9M297.2 141.7L292.6 143.6M297.2 129.4L292.6 127.5M305.9 120.8L304 116.1M318.1 120.8L320 116.1M326.8 129.4L331.4 127.5"/></g></g>
+<g class="fade" style="--d:1.75s"><text class="cap c1" x="210" y="362" data-en="sun on the person" text-anchor="middle">kişiye güneş</text></g>
+</g>
+<g class="s2">
+<g clip-path="url(#msr-cut)">
+<path class="solid fade" d="M0 318.3L265.9 317.9L266.4 336.3L-0.1 336.2ZM-0.4 51.9L266.1 52.3L265.6 72L0.2 72.4ZM254.6 71.2L265.7 70.9L265.6 94.1L255 94.3Z" style="--d:0.4s"/>
+<path class="ink draw" pathLength="1" d="M0.4 93.7Q120.5 94.4 240.8 94.1" style="--d:0.7s;--t:0.8s"/>
+<path class="gls draw" pathLength="1" d="M258.2 93.8Q258 206 258.1 317.9M262 93.8Q261.8 206 261.8 318.2" style="--d:0.9s;--t:0.8s"/>
+<path class="ink h fade" d="M259.9 0.1Q260 26 259.8 52.1" style="--d:1.2s"/>
+<g class="fade" style="--d:1.6s"><path class="fur" d="M159.4 258.7Q193.5 258.7 227.8 258.9M226.1 257.1Q226 260.8 226.2 264.2M227.8 262.6Q193.5 262.9 159.5 263M161 264.4Q161 260.8 161.3 257.3M177.2 262.5Q177.1 290.4 177 317.9M210.1 262.5Q209.9 290.4 209.8 318.3M117.4 282Q133.9 282 150.5 282.2M118.3 281.9Q116.3 261 114.4 239.9M133.4 282Q133.4 298.5 133.3 314.9M122.1 316.3Q133.4 316 145 316.2"/><path class="per" d="M131.8 229.4Q128.7 253 125.6 276.2M125.7 277.5Q142 276.3 158.2 275.1M157.9 275.2Q159.7 294.7 161.3 314.1M160.8 315.2Q166.8 315.5 172.7 315.7M130.8 238.9Q135.8 248.2 140.8 257.7M141.3 257.8Q152.5 256.7 164.2 255.6"/><path class="head" d="M124.9 220.6a9.0 9.0 0 1 0 18.0 0a9.0 9.0 0 1 0 -18.0 0Z"/><circle class="eye" cx="142" cy="222" r="2.6"/></g>
+<path class="solid pop" d="M241.3 93.9L259.1 93.7L259.2 105.9L240.9 105.8Z" style="--d:1.4s"/>
+</g>
+<g class="dyn"><g class="k8"><path class="top" d="M174 251Q174 248 181 248Q189 248 197 248Q205 249 213 249Q221 249 221 251Q222 253 222 256Q221 258 214 258Q206 258 199 258Q191 258 183 258Q174 258 175 256Q175 253 174 251Z"/><path class="lit" d="M176 258.8H220"/></g><path class="ray k7 dr" pathLength="1" d="M303.6 102.2L200.2 255.5"/><g class="k6 pp"><path class="top" d="M329 86Q330 93 326 98Q322 104 315 106Q308 108 303 106Q298 103 296 98Q294 93 295 86Q296 79 301 75Q306 71 313 73Q320 75 324 77Q328 79 329 86Z"/><circle class="sun" cx="312" cy="89.8" r="12"/><path class="sunr" d="M326.8 95.9L331.4 97.8M318.1 104.6L320 109.2M305.9 104.6L304 109.2M297.2 95.9L292.6 97.8M297.2 83.7L292.6 81.8M305.9 75L304 70.4M318.1 75L320 70.4M326.8 83.7L331.4 81.8"/></g></g>
+<g class="fade" style="--d:1.9s"><text class="cap c2" x="210" y="362" data-en="too much light on the desk" text-anchor="middle">masada fazla ışık</text></g>
+</g>
+<g class="s3">
+<g clip-path="url(#msr-cut)">
+<path class="solid fade" d="M0.3 318.3L265.8 318.3L265.7 336.2L-0.3 335.8ZM-0.3 52.2L265.9 52.1L266.3 72.2L-0.4 72.2ZM254.7 71.1L266.3 71.2L266 94.1L255.4 94.2Z" style="--d:0.55s"/>
+<path class="ink draw" pathLength="1" d="M0.3 94Q120.5 93.4 241.2 93.6" style="--d:0.85s;--t:0.8s"/>
+<path class="gls draw" pathLength="1" d="M257.7 93.8Q258.3 206 258.2 318.2M262.3 94.1Q262.2 206 262 318" style="--d:1.05s;--t:0.8s"/>
+<path class="ink h fade" d="M260.1 0.3Q260 26 260.2 51.9" style="--d:1.35s"/>
+<g transform="translate(320 0) scale(-1 1)">
+<g class="fade" style="--d:1.75s"><path class="fur" d="M159.4 258.7Q193.5 258.7 227.6 258.5M226 257.5Q226 260.8 226 264.2M227.8 262.9Q193.5 262.7 159.4 262.7M160.8 264.4Q161 260.8 160.8 257.4M177.1 262.8Q176.9 290.4 177 318.1M210.3 262.5Q210 290.4 209.8 318.1M117.1 281.8Q133.9 282 150.7 281.7M118.2 281.7Q116.2 261.1 114.6 240M133.3 282.1Q133.3 298.5 133.6 315M122 316.1Q133.4 316 144.7 316.3"/><path class="per" d="M131.7 229.5Q128.6 252.9 125.9 276.4M125.8 277.1Q142 276.2 158.1 275.3M158.1 275.1Q159.6 294.7 160.8 313.9M161.2 315.2Q166.8 315.5 172.5 315.7M130.7 238.7Q135.8 248.2 141.2 258M141.1 257.5Q152.5 256.7 163.8 255.9"/><path class="head" d="M124.9 220.6a9.0 9.0 0 1 0 18.0 0a9.0 9.0 0 1 0 -18.0 0Z"/><circle class="eye" cx="142" cy="222" r="2.6"/></g>
+</g>
+<path class="fur fade" d="M103.7 219.9Q106.2 219.8 108.8 219.6M107.8 219.1Q108 234.8 107.9 250.7M109 249.8Q106.2 249.8 103.6 249.8M104.5 250.8Q104.4 234.8 104.4 218.9M106.3 249.8Q106.3 254.3 106.2 258.7M100.1 258.2Q106.2 258 112.1 257.9" style="--d:1.75s"/>
+<path class="solid pop" d="M241.1 94.1L259.3 94.3L259 106L241.2 105.9Z" style="--d:1.55s"/>
+</g>
+<g class="dyn"><g class="k11"><path class="top" d="M125 233Q125 238 122 242Q119 246 116 247Q112 248 108 245Q103 242 100 239Q98 236 99 232Q101 229 104 226Q107 223 111 222Q115 222 120 225Q124 228 125 233Z"/><path class="lit" d="M108.8 221.3V248.3"/></g><path class="ray k10 dr" pathLength="1" d="M299 124.5L111.5 232.8"/><g class="k9 pp"><path class="top" d="M329 113Q330 121 327 125Q324 130 316 132Q309 135 305 133Q301 131 298 126Q296 120 296 115Q296 109 302 104Q309 100 313 99Q317 99 322 102Q328 106 329 113Z"/><circle class="sun" cx="312" cy="117" r="12"/><path class="sunr" d="M326.8 123.1L331.4 125.1M318.1 131.8L320 136.4M305.9 131.8L304 136.4M297.2 123.1L292.6 125.1M297.2 110.9L292.6 109M305.9 102.2L304 97.6M318.1 102.2L320 97.6M326.8 110.9L331.4 109"/></g></g>
+<g class="fade" style="--d:2.05s"><text class="cap c3" x="210" y="362" data-en="sun on the screen" text-anchor="middle">ekrana güneş</text></g>
+</g>
+<g class="wide">
+<rect class="trk fade" x="40" y="396" width="1120" height="10" style="--d:1.6s"/>
+<path class="ink draw" pathLength="1" d="M40.1 412Q600 412.3 1159.9 411.9" style="--d:1.6s;--t:0.8s"/>
+<path class="tk fade" d="M40 408V416M320 392V416M859 391V416M1153 408L1161 412L1153 416" style="--d:2s"/>
+<g class="fade" style="--d:2s"><text class="st" x="40" y="387" data-en="blind-needed hours a year">yılda perde gereken saat</text><text class="flag" x="859" y="387" data-en="5% of working hours" text-anchor="middle">mesainin %5'i</text><text class="num" x="320" y="434" text-anchor="middle">40</text><text class="num" x="859" y="434" text-anchor="middle">117</text><text class="bn b0" x="180" y="434" data-en="low need" text-anchor="middle">düşük ihtiyaç</text><text class="bn b1" x="589.5" y="434" data-en="borderline" text-anchor="middle">sınırda</text><text class="bn b2" x="1009.5" y="434" data-en="blind needed" text-anchor="middle">perde gerekli</text></g>
+<g class="dyn"><g class="fl"><rect class="f0" x="40" y="396" width="1008" height="10"/><rect class="f1" x="40" y="396" width="1008" height="10"/></g></g>
+</g>
+<g class="narrow">
+<rect class="trk fade" x="28" y="754" width="544" height="10" style="--d:1.6s"/>
+<path class="ink draw" pathLength="1" d="M28.2 770.2Q300 769.9 572 769.8" style="--d:1.6s;--t:0.8s"/>
+<path class="tk fade" d="M28 766V774M164 750V774M425.8 749V774M565 766L573 770L565 774" style="--d:2s"/>
+<g class="fade" style="--d:2s"><text class="st" x="28" y="745" data-en="blind-needed hours a year">yılda perde gereken saat</text><text class="flag" x="425.8" y="745" data-en="5% of working hours" text-anchor="middle">mesainin %5'i</text><text class="num" x="164" y="792" text-anchor="middle">40</text><text class="num" x="425.8" y="792" text-anchor="middle">117</text><text class="bn b0" x="96" y="814" data-en="low need" text-anchor="middle">düşük ihtiyaç</text><text class="bn b1" x="294.9" y="814" data-en="borderline" text-anchor="middle">sınırda</text><text class="bn b2" x="498.9" y="814" data-en="blind needed" text-anchor="middle">perde gerekli</text></g>
+<g class="dyn"><g class="fl"><rect class="f0" x="28" y="754" width="489.6" height="10"/><rect class="f1" x="28" y="754" width="489.6" height="10"/></g></g>
+</g>
+</g></svg>
