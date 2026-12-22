@@ -17,6 +17,7 @@
     '/tasarim/mimari/studyo-balat.html': '/en/design/architecture/studio-balat.html',
     '/yazilim/ai/geovisionai.html': '/en/software/ai/geovisionai.html',
     '/yazilim/ai/maskrcnn.html': '/en/software/ai/maskrcnn.html',
+    '/yazilim/optimizasyon/shadeai.html': '/en/software/optimization/shadeai.html',
     '/yazilim/optimizasyon/toplukonut.html': '/en/software/optimization/mass-housing-daylight.html',
     '/yazilim/optimizasyon/uskudar-meydani.html': '/en/software/optimization/uskudar-square.html',
     '/yazilim/optimizasyon/mukarnas.html': '/en/software/optimization/muqarnas.html',

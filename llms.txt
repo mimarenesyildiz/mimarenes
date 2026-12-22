@@ -62,6 +62,9 @@ Enes Yıldız, İstanbul merkezli bir mimar, hesaplamalı tasarım araştırmac�
 
 ### Yazılım — Optimizasyon
 
+- **ShadeAI: Akıllı Perde ve Aydınlatma Kontrolü** — İHH Genel Merkez Binası için, ofis perdesini cepheye göre değil oturan çalışana göre yöneten karar yazılımı ve bütün binayı kapsayan günışığı analizi. Kapsam: 54 mahalde 168 pencere.
+  https://mimarenes.com/yazilim/optimizasyon/shadeai.html
+
 - **Toplu Konutta Gün Işığı Optimizasyonu** — Galapagos evrimsel algoritması ile TOKİ Sütlüce projesinde yıllık 250 saat yapay aydınlatma tasarrufu.
   https://mimarenes.com/yazilim/optimizasyon/toplukonut.html
 
@@ -118,6 +121,7 @@ The entire site is also available in English under https://mimarenes.com/en/ wit
 - https://mimarenes.com/en/design/architecture/studio-balat.html
 - https://mimarenes.com/en/software/ai/geovisionai.html
 - https://mimarenes.com/en/software/ai/maskrcnn.html
+- https://mimarenes.com/en/software/optimization/shadeai.html
 - https://mimarenes.com/en/software/optimization/mass-housing-daylight.html
 - https://mimarenes.com/en/software/optimization/uskudar-square.html
 - https://mimarenes.com/en/software/optimization/muqarnas.html

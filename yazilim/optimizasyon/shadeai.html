@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="tr-TR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/js/lang.js"></script>
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Güneş çekilse de perde kapalı kalabiliyor. ShadeAI cepheyi değil, oturan çalışanın noktasını korur: günışığı analiziyle belirlenen 54 mahal, 168 pencere.">
+  <meta name="author" content="Enes Yıldız">
+  <meta name="keywords" content="akıllı perde, perde otomasyonu, günışığı analizi, kamaşma, ofis aydınlatması, KNX, Grasshopper, Rhino, C#, İHH Genel Merkez Binası, Rumman İnşaat">
+  <meta name="theme-color" content="#f8f8f8" id="themeColorMeta">
+  <meta name="view-transition" content="same-origin">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://mimarenes.com/yazilim/optimizasyon/shadeai.html">
+  <meta property="og:title" content="ShadeAI: Akıllı Perde ve Aydınlatma Kontrolü | Enes Yıldız">
+  <meta property="og:description" content="Güneş çekilse de perde kapalı kalabiliyor. ShadeAI cepheyi değil, oturan çalışanın noktasını korur: günışığı analiziyle belirlenen 54 mahal, 168 pencere.">
+  <meta property="og:image" content="https://mimarenes.com/anasayfa/optimized/shadeai-800w.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="Enes Yıldız">
+  <meta property="og:locale" content="tr_TR">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ShadeAI: Akıllı Perde ve Aydınlatma Kontrolü | Enes Yıldız">
+  <meta name="twitter:description" content="Güneş çekilse de perde kapalı kalabiliyor. ShadeAI cepheyi değil, oturan çalışanın noktasını korur: günışığı analiziyle belirlenen 54 mahal, 168 pencere.">
+  <meta name="twitter:image" content="https://mimarenes.com/anasayfa/optimized/shadeai-800w.jpg">
+
+  <title>ShadeAI: Akıllı Perde ve Aydınlatma Kontrolü | Enes Yıldız</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mimarenes.com/yazilim/optimizasyon/shadeai.html">
+  <link rel="alternate" hreflang="tr" href="https://mimarenes.com/yazilim/optimizasyon/shadeai.html">
+  <link rel="alternate" hreflang="en" href="https://mimarenes.com/en/software/optimization/shadeai.html">
+  <link rel="alternate" hreflang="x-default" href="https://mimarenes.com/en/software/optimization/shadeai.html">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="msapplication-TileColor" content="#0f0f0f">
+  <meta name="msapplication-TileImage" content="/mstile-150x150.png">
+  <link rel="stylesheet" href="../../fonts/inter.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="../../css/nav.css">
+  <link rel="stylesheet" href="../../css/subpage.css">
+  <link rel="stylesheet" href="../../css/motion.css">
+  <style>
+    /* ========== PAGE-SPECIFIC STYLES ========== */
+
+    /* Perde ihtiyacı ölçeği: ısı haritası ve plan lejantları aynı renkleri kullanır.
+       --sa-4 / --sa-edge / --sa-low / --sa-seat plan görsellerindeki dolgu renkleriyle birebir aynıdır. */
+    :root {
+      --sa-0: #e6e2dc; --sa-1: #f0d2c6; --sa-2: #e4a290; --sa-3: #d26c4e; --sa-4: #cb492e;
+      --sa-edge: #f2bdb1; --sa-low: #dfddd7; --sa-seat: #8e8d8a;
+    }
+    [data-theme="dark"] {
+      --sa-0: #1e1d1c; --sa-1: #3b241e; --sa-2: #6c3529; --sa-3: #a64a34; --sa-4: #dd643f;
+      --sa-edge: #6a210f; --sa-low: #1e1d14; --sa-seat: #63635d;
+    }
+
+    .data-table-wrap h2 {
+      font-size: 11px; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--gray-400); margin-bottom: 20px;
+    }
+    .data-table td:first-child { color: var(--gray-900); font-weight: 500; white-space: nowrap; }
+    .data-table td:nth-child(2) { white-space: nowrap; }
+    .data-table td:nth-child(2) span { display: block; }
+    .data-table-note { margin-top: 16px; font-size: 13px; color: var(--gray-400); }
+
+    /* Ana görsel: saydam zeminli aksonometri */
+    @media (min-width: 769px) {
+      .img-medium.sa-hero { width: min(900px, calc(100% - 10vw)); }
+    }
+    [data-theme="dark"] .sa-hero img { filter: brightness(0.86); }
+
+    /* Sayfaya özgü şekiller */
+    .sa-figure { width: min(1140px, calc(100% - 10vw)); margin: 64px auto; }
+    .sa-figure figcaption {
+      margin-top: 20px; max-width: 760px; font-size: 13px; line-height: 1.6; color: var(--gray-400);
+    }
+    .sa-legend {
+      list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px;
+      margin-top: 24px; font-size: 13px; color: var(--gray-600);
+    }
+    .sa-legend li { display: inline-flex; align-items: center; gap: 8px; }
+    .sa-sw { width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0; }
+    .sa-sw.dot { width: 10px; height: 10px; border-radius: 50%; }
+    .sa-sw.frame { background: transparent; border: 2px solid var(--gray-900); }
+
+    /* Isı haritası: 4 cephe x 12 ay x 9 mesai saati */
+    .sa-heat {
+      display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr));
+      column-gap: 28px;
+    }
+    .sa-heat .p1 { grid-column: 2; }
+    .sa-heat .p2 { grid-column: 3; }
+    .sa-heat .p3 { grid-column: 4; }
+    .sa-heat .p4 { grid-column: 5; }
+    .sa-heat-head { grid-row: 1; padding-bottom: 14px; }
+    .sa-heat-head strong {
+      display: block; font-size: 16px; font-weight: 500; color: var(--gray-900); letter-spacing: -0.01em;
+    }
+    .sa-heat-head span { font-family: var(--mono); font-size: 12px; color: var(--gray-400); }
+    .sa-heat-cells { grid-row: 2; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+    .sa-heat-cells i { aspect-ratio: 4 / 3; background: var(--sa-0); border-radius: 1px; }
+    .sa-heat-cells .l1 { background: var(--sa-1); }
+    .sa-heat-cells .l2 { background: var(--sa-2); }
+    .sa-heat-cells .l3 { background: var(--sa-3); }
+    .sa-heat-cells .l4 { background: var(--sa-4); }
+    .sa-heat-hours {
+      grid-row: 3; display: flex; justify-content: space-between; margin-top: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--gray-400);
+    }
+    .sa-heat-months {
+      grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(12, 1fr); gap: 2px;
+      margin-right: -16px; font-family: var(--mono); font-size: 11px; color: var(--gray-400);
+    }
+    .sa-heat-months span { display: flex; align-items: center; line-height: 1; }
+    .sa-heat-months.m2 { display: none; }
+
+    /* Kat planları */
+    .sa-plans { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+    .sa-plan p {
+      margin-bottom: 10px; font-size: 13px; font-weight: 500; color: var(--gray-900); letter-spacing: -0.01em;
+    }
+    .sa-plan img { width: 100%; height: auto; }
+    /* Karanlık tema: planlar süzgeçle çevrilir; yukarıdaki karanlık lejant renkleri bu süzgecin sonucudur */
+    [data-theme="dark"] .sa-plan img { filter: invert(1) hue-rotate(180deg) saturate(1.6) brightness(0.87); }
+
+    /* Sayı şeridi */
+    .sa-figure.sa-numbers { margin-top: -28px; }
+    .sa-stats {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px;
+      padding-top: 28px; border-top: 1px solid var(--gray-200);
+    }
+    .sa-stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sa-stat strong {
+      display: block; font-family: 'Outfit', sans-serif; font-size: clamp(30px, 4vw, 44px); font-weight: 700;
+      letter-spacing: -0.03em; line-height: 1; color: var(--gray-900);
+    }
+    .sa-stat span { display: block; margin-top: 10px; max-width: 220px; font-size: 13px; line-height: 1.5; color: var(--gray-400); }
+
+    @media (max-width: 900px) {
+      .sa-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .sa-figure { width: auto; padding: 0 20px; margin: 40px 0; }
+      .sa-figure.sa-numbers { margin-top: -8px; }
+      .sa-heat { grid-template-columns: auto repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+      .sa-heat .p1, .sa-heat .p3 { grid-column: 2; }
+      .sa-heat .p2, .sa-heat .p4 { grid-column: 3; }
+      .sa-heat-head.p3, .sa-heat-head.p4 { grid-row: 4; padding-top: 28px; }
+      .sa-heat-cells.p3, .sa-heat-cells.p4 { grid-row: 5; }
+      .sa-heat-hours.p3, .sa-heat-hours.p4 { grid-row: 6; }
+      .sa-heat-months { margin-right: -6px; font-size: 10px; }
+      .sa-heat-cells i { aspect-ratio: 1; }
+      .sa-heat-months.m2 { display: grid; grid-row: 5; }
+      .sa-stats, .sa-stats.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+      /* Dar ekranda tablo satırları alt alta bloklara döner */
+      .data-table-wrap { overflow-x: visible; }
+      .sa-table thead { display: none; }
+      .sa-table, .sa-table tbody, .sa-table tr, .sa-table td { display: block; }
+      .sa-table tr { padding: 18px 0; border-bottom: 1px solid var(--gray-200); }
+      .sa-table tr:first-child { border-top: 2px solid var(--gray-200); }
+      .sa-table tr:last-child { border-bottom: none; padding-bottom: 0; }
+      .sa-table td { padding: 0; border-bottom: none; }
+      .sa-table td:first-child { font-size: 15px; white-space: normal; }
+      .sa-table td:nth-child(2) {
+        margin-top: 4px; font-family: var(--mono); font-size: 12px; color: var(--accent); white-space: normal;
+      }
+      .sa-table td:nth-child(2) span { display: inline; }
+      .sa-table td:nth-child(2) span + span::before { content: " \00b7  "; }
+      .sa-table td[data-label] { margin-top: 12px; }
+      .sa-table td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: 2px;
+        font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gray-400);
+      }
+    }
+    @media (max-width: 560px) {
+      .sa-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CreativeWork",
+        "name": "ShadeAI: Akıllı Perde ve Aydınlatma Kontrolü",
+        "description": "İHH Genel Merkez Binası için oturma yeri bazlı günışığı analizi ve akıllı perde ile aydınlatma kontrolü: 54 mahalde 168 pencere",
+        "url": "https://mimarenes.com/yazilim/optimizasyon/shadeai.html",
+        "image": "https://mimarenes.com/anasayfa/optimized/shadeai-800w.jpg",
+        "author": {
+          "@type": "Person",
+          "@id": "https://mimarenes.com/#person",
+          "name": "Enes Yıldız",
+          "url": "https://mimarenes.com"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Ana Sayfa", "item": "https://mimarenes.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Yazılım", "item": "https://mimarenes.com/yazilim/" },
+          { "@type": "ListItem", "position": 3, "name": "Optimizasyon", "item": "https://mimarenes.com/yazilim/optimizasyon/" },
+          { "@type": "ListItem", "position": 4, "name": "ShadeAI: Akıllı Perde ve Aydınlatma Kontrolü" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YK3V82N7CD"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-YK3V82N7CD');
+  </script>
+</head>
+<body class="js-loading">
+  <div id="nav-placeholder"></div>
+  <script src="../../js/nav.js"></script>
+
+  <div class="main-content">
+    <main class="page-content">
+
+      <!-- HEADER -->
+      <header class="project-header">
+        <div class="blog-meta">
+          <span class="blog-tag">Bina Otomasyonu</span>
+          <span class="blog-date">2026–2027</span>
+        </div>
+        <p class="project-eyebrow">Günışığı Analizi &amp; Perde Otomasyonu</p>
+        <h1 class="project-title">ShadeAI</h1>
+        <p class="project-location">İHH Genel Merkez Binası · Akıllı Perde ve Aydınlatma Kontrolü</p>
+      </header>
+
+      <!-- BAŞLIK ANİMASYONU -->
+      <figure class="motion motion--header" data-motion="/motion/shadeai-header.svg" role="img"
+        aria-label="Aynı ofis kesiti yan yana iki kez: solda manuel perde, sağda ShadeAI. Örnek günde saat 09:00'da güneş, masasında oturan çalışanın gözüne vuruyor. Manuel perde yere kadar iniyor ve 18:00'e kadar kapalı kalıyor: kaybedilen gün ışığı. ShadeAI perdesi yalnızca gözden güneşe çizgiyi kesecek kadar iniyor, güneş yükseldikçe toplanıyor ve 12:30'da güneş cepheden çekilince tamamen açılıyor: gün ışığı geri geliyor.">
+        <div class="motion-frame"></div>
+      </figure>
+      <script src="../../js/motion.js"></script>
+
+
+      <!-- GİRİŞ METNİ -->
+      <div class="text-block reveal">
+        <p>ShadeAI, ofis perdesini cepheye göre değil, içeride oturan kişiye göre yöneten bir karar yazılımı. Her oturma yerinden güneşe bir çizgi çekiyor; çizgi camdan geçiyorsa perdeyi yalnızca o çizgiyi kesecek kadar indiriyor, güneş cepheden çekildiğinde geri kaldırıyor.</p>
+        <p>Yazılım, İHH Genel Merkez Binası'nın akıllı perde ve aydınlatma kontrolü çalışması için Rumman İnşaat'ta geliştiriliyor. Arkasında bütün binayı kapsayan bir günışığı analizi var: hangi odada, hangi oturma yerinde, yılın kaç saatinde perde gerektiği hesaplandı ve akıllı perdenin kapsamı bu hesabın üzerine kuruldu. Güncel kapsam 54 mahalde 168 pencere. Sıradaki adım perde ve KNX ihalesi; devreye alma hedefi Haziran 2027.</p>
+      </div>
+
+
+      <!-- SÜREÇ DİYAGRAMI -->
+      <div class="process-timeline reveal">
+        <div class="timeline-inner">
+          <div class="timeline-line-wrap">
+            <div class="timeline-line"></div>
+            <div class="timeline-steps">
+              <div class="tl-step">
+                <div class="tl-dot">1</div>
+                <div class="tl-body">
+                  <h4>Oturma Yerleri</h4>
+                  <ul>
+                    <li>5 kat planı</li>
+                    <li>310 oturma yeri</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step">
+                <div class="tl-dot">2</div>
+                <div class="tl-body">
+                  <h4>Güneş Analizi</h4>
+                  <ul>
+                    <li>Yıl boyu, mesai saatleri</li>
+                    <li>Dört cephe</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step active">
+                <div class="tl-dot">3</div>
+                <div class="tl-body">
+                  <h4>İhtiyaç Eşiği</h4>
+                  <ul>
+                    <li>Yılda 117 saat</li>
+                    <li>Mesainin %5'i</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step active">
+                <div class="tl-dot">4</div>
+                <div class="tl-body">
+                  <h4>Kapsam</h4>
+                  <ul>
+                    <li>54 mahal</li>
+                    <li>168 pencere</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step">
+                <div class="tl-dot">5</div>
+                <div class="tl-body">
+                  <h4>Uygulama</h4>
+                  <ul>
+                    <li>Sıradaki adım: ihale</li>
+                    <li>Hedef: Haziran 2027</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- HERO: Aksonometri -->
+      <div class="img-medium center sa-hero reveal">
+        <picture>
+          <source type="image/avif"
+            data-srcset="../../img/shadeai/optimized/shadeai-1-800w.avif 800w,
+            ../../img/shadeai/optimized/shadeai-1-1280w.avif 1280w,
+            ../../img/shadeai/optimized/shadeai-1-1920w.avif 1920w"
+            sizes="(max-width: 768px) 100vw, 900px">
+          <source type="image/webp"
+            data-srcset="../../img/shadeai/optimized/shadeai-1-800w.webp 800w,
+            ../../img/shadeai/optimized/shadeai-1-1280w.webp 1280w,
+            ../../img/shadeai/optimized/shadeai-1-1920w.webp 1920w"
+            sizes="(max-width: 768px) 100vw, 900px">
+          <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2000 1466'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-1-800w.webp"
+            data-srcset="../../img/shadeai/optimized/shadeai-1-800w.webp 800w,
+            ../../img/shadeai/optimized/shadeai-1-1280w.webp 1280w,
+            ../../img/shadeai/optimized/shadeai-1-1920w.webp 1920w"
+            sizes="(max-width: 768px) 100vw, 900px"
+            alt="İHH Genel Merkez Binası aksonometrik görünümü; bazı pencereler kırmızı ile vurgulanmış" decoding="async" width="980" height="718" loading="lazy">
+        </picture>
+      </div>
+      <p class="img-caption center">İHH Genel Merkez Binası. Cephe görseli önceki çalışmadan; güncel kapsam için aşağıdaki planlara bakın.</p>
+
+
+      <!-- SESSİZ KAYIP -->
+      <div class="text-block reveal">
+        <h2>Sessiz Kayıp</h2>
+        <p>Güneş çekilse de perde kapalı kalabiliyor. Örnek bir gün: saat 09:00'da güneş göze vuruyor, perde iniyor. Doğru tepki. 12:30'dan sonra güneş cepheden çekiliyor ama perdeyi kaldıran olmuyor; perde akşama kadar kapalı kalıyor. Bu, ihmalle kaybedilen gün ışığı.</p>
+        <p>Araştırma bulgusu da aynı yönde: çalışanlar perdelerine ayda yalnızca birkaç kez dokunuyor (O'Brien vd., 2013).</p>
+      </div>
+
+
+      <!-- KARŞILAŞTIRMA KARTLARI -->
+      <div class="comparison reveal">
+        <div class="comparison-card">
+          <p class="comparison-label">Tek ışık ölçerli cephe sistemleri</p>
+          <h3>Cepheyi korur</h3>
+          <ul>
+            <li>%45: otomatik perde hareketini kullanıcılar elle düzeltti (Reinhart ve Voss, 2003; ikincil kaynaktan aktarıldı)</li>
+            <li>%77,5: 40 ofisin 31'inde otomatik mod kalıcı olarak kapatıldı (Meerbeek vd., 2014)</li>
+          </ul>
+        </div>
+        <div class="comparison-card accent">
+          <p class="comparison-label">ShadeAI</p>
+          <h3>Çalışanın noktasını korur</h3>
+          <ul>
+            <li>Oturulan noktadan güneşe çizgi</li>
+            <li>Gereken kadar inen perde</li>
+            <li>Güneş çekilince perde kalkar, gün ışığı geri gelir</li>
+            <li>Perde ve ışık elle ayarlanabilir</li>
+          </ul>
+        </div>
+      </div>
+
+
+      <!-- YAKLAŞIM -->
+      <div class="text-block right reveal">
+        <h2>Yaklaşım</h2>
+        <p>Otomatik perde yeni değil; asıl soru, kararın neye göre verildiği. Cepheye bakan tek bir ışık ölçer, içeride kimin nerede oturduğunu bilmez. ShadeAI kararı oturma noktasından verir: sistem cepheyi değil, çalışanın noktasını korur.</p>
+        <p>Aydınlatma da aynı karara bağlı: akıllı perdeli ofislerde perde inince cam yanı ışık grubu yanar. Gün ışığına göre açma ve kapama, tanımlı saat ve eşiklere bağlıdır.</p>
+      </div>
+
+
+      <!-- YIL BOYUNCA: ısı haritası -->
+      <div class="text-block reveal">
+        <h2>Yıl Boyunca</h2>
+        <p>Analiz her cephe için yılın on iki ayını ve mesai saatlerini (09:00–18:00) tarıyor. Sonuç yöne göre keskin biçimde ayrışıyor: güneyde bütün yıl, kuzeyde çoğunlukla Nisan–Ağustos arası perde gerekiyor. Güneydoğu cephesinde yılda 934, güneybatıda 809 saat; kuzeydoğuda 295, kuzeybatıda 133 saat.</p>
+      </div>
+
+      <figure class="sa-figure reveal">
+        <div class="sa-heat">
+          <div class="sa-heat-months m1" aria-hidden="true"><span>Oca</span><span>Şub</span><span>Mar</span><span>Nis</span><span>May</span><span>Haz</span><span>Tem</span><span>Ağu</span><span>Eyl</span><span>Eki</span><span>Kas</span><span>Ara</span></div>
+          <div class="sa-heat-months m2" aria-hidden="true"><span>Oca</span><span>Şub</span><span>Mar</span><span>Nis</span><span>May</span><span>Haz</span><span>Tem</span><span>Ağu</span><span>Eyl</span><span>Eki</span><span>Kas</span><span>Ara</span></div>
+          <div class="sa-heat-head p1"><strong>Kuzeybatı</strong><span>yılda 133 saat</span></div>
+          <div class="sa-heat-cells p1" role="img" aria-label="Kuzeybatı cephesi: aylara ve mesai saatlerine göre perde gereken günlerin oranı; yılda toplam 133 saat."><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i></i><i></i><i></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i class="l3"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l1"></i><i class="l3"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="sa-heat-hours p1" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+          <div class="sa-heat-head p2"><strong>Kuzeydoğu</strong><span>yılda 295 saat</span></div>
+          <div class="sa-heat-cells p2" role="img" aria-label="Kuzeydoğu cephesi: aylara ve mesai saatlerine göre perde gereken günlerin oranı; yılda toplam 295 saat."><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i></i><i class="l1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l1"></i><i class="l1"></i><i></i><i class="l1"></i><i></i><i></i><i class="l4"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="sa-heat-hours p2" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+          <div class="sa-heat-head p3"><strong>Güneydoğu</strong><span>yılda 934 saat</span></div>
+          <div class="sa-heat-cells p3" role="img" aria-label="Güneydoğu cephesi: aylara ve mesai saatlerine göre perde gereken günlerin oranı; yılda toplam 934 saat."><i class="l2"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i class="l1"></i><i></i><i></i><i></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l1"></i><i></i><i></i><i></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l4"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i></div>
+          <div class="sa-heat-hours p3" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+          <div class="sa-heat-head p4"><strong>Güneybatı</strong><span>yılda 809 saat</span></div>
+          <div class="sa-heat-cells p4" role="img" aria-label="Güneybatı cephesi: aylara ve mesai saatlerine göre perde gereken günlerin oranı; yılda toplam 809 saat."><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l3"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l4"></i><i class="l3"></i><i class="l3"></i><i></i><i></i><i></i><i class="l1"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i></div>
+          <div class="sa-heat-hours p4" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+        </div>
+        <ul class="sa-legend">
+          <li><span class="sa-sw" style="background: var(--sa-4)"></span>Günlerin dörtte üçünden fazlası</li>
+          <li><span class="sa-sw" style="background: var(--sa-3)"></span>Yarısı – dörtte üçü</li>
+          <li><span class="sa-sw" style="background: var(--sa-2)"></span>Dörtte bir – yarısı</li>
+          <li><span class="sa-sw" style="background: var(--sa-1)"></span>Dörtte birinden az</li>
+          <li><span class="sa-sw" style="background: var(--sa-0)"></span>Hiç gün</li>
+        </ul>
+        <figcaption>Satırlar ay, sütunlar mesai saati (09–18). Renk, o ay ve saatte perde gereken günlerin oranını gösterir. Cephe toplamı, o yöne bakan en az bir ofiste perde gereken saatlerdir (zemin ve çatı dahil).</figcaption>
+      </figure>
+
+
+      <!-- VURGU -->
+      <div class="highlight-block reveal">
+        <p>Perde gereken saat: mesai içinde gözde kamaşma, kişiye güneş, masada fazla ışık veya ekrana güneş görülen saat. Yılda <span class="hl-accent">117 saatin üstü</span>, yani mesainin %5'i, perdeyi gerekli kılıyor.</p>
+      </div>
+
+
+      <!-- ODA ODA: ihtiyaç planları -->
+      <div class="text-block reveal">
+        <h2>Oda Oda</h2>
+        <p>Aynı hesap her mahal için ayrı ayrı yapıldı. Planlarda dolgu rengi günışığı analizindeki perde ihtiyacını, siyah çerçeve akıllı perde kapsamını gösteriyor: yılda 117 saatin üstü gerekli, 40–117 saat sınırda, 40 saatin altı düşük ihtiyaç.</p>
+        <p>Kapsam yalnızca eşiği aşan odalarla sınırlı değil. 1. ve 2. normal katın kuzey ofislerinde oda başına ihtiyaç 117 saati aşmıyor; bu ofisler, çalışanlara aynı imkânı sağlamak için kapsama alındı. 1. bodrum kattaki 7 ofiste ise manuel stor perde kullanılacak.</p>
+      </div>
+
+      <figure class="sa-figure reveal">
+        <div class="sa-plans">
+          <div class="sa-plan">
+            <p>1. Bodrum</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-1-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-ihtiyac-1-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="1. Bodrum kat planı: odaların perde ihtiyacı ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Zemin</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-2-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-ihtiyac-2-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Zemin kat planı: odaların perde ihtiyacı ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>1. Normal</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-3-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-ihtiyac-3-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="1. Normal kat planı: odaların perde ihtiyacı ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>2. Normal</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-4-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-ihtiyac-4-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="2. Normal kat planı: odaların perde ihtiyacı ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Çatı</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-5-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-ihtiyac-5-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-ihtiyac-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Çatı kat planı: odaların perde ihtiyacı ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+        </div>
+        <ul class="sa-legend">
+          <li><span class="sa-sw" style="background: var(--sa-4)"></span>Perde gerekli (117 saatten fazla)</li>
+          <li><span class="sa-sw" style="background: var(--sa-edge)"></span>Sınırda (40–117 saat)</li>
+          <li><span class="sa-sw" style="background: var(--sa-low)"></span>Düşük ihtiyaç (40 saatin altı)</li>
+          <li><span class="sa-sw frame"></span>Akıllı perde kapsamı</li>
+        </ul>
+        <figcaption>Günışığı analizi ve akıllı perde kapsamı. Planlarda üst kenar kuzeybatı, sağ kenar kuzeydoğu.</figcaption>
+      </figure>
+
+      <div class="sa-figure sa-numbers reveal">
+        <div class="sa-stats">
+          <div class="sa-stat"><strong>52</strong><span>ofis</span></div>
+          <div class="sa-stat"><strong>2</strong><span>görüşme odası ve kat mutfağı</span></div>
+          <div class="sa-stat"><strong>54</strong><span>toplam mahal</span></div>
+          <div class="sa-stat"><strong>168</strong><span>akıllı perdeli pencere</span></div>
+        </div>
+      </div>
+
+
+      <!-- KİMİN İÇİN: oturma yerleri -->
+      <div class="text-block right reveal">
+        <h2>Kimin İçin?</h2>
+        <p>Analiz oda ortalamasıyla yetinmiyor, tek tek oturma yerlerine bakıyor. Binada 310 oturma yeri var. Bunların 61'inde yılda 117 saatten fazla perde gerekiyor ve 61 yerin tamamı kapsamda. Kapsamdaki ofislerde toplam 233 oturma yeri bulunuyor.</p>
+        <p>233, kapsamdaki ofislerin oturma yeri sayısı; görüşme odası ve mutfak bu sayıma dahil değil. Oturma yeri sayısı çalışan sayısı değildir.</p>
+      </div>
+
+      <figure class="sa-figure reveal">
+        <div class="sa-plans">
+          <div class="sa-plan">
+            <p>1. Bodrum</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-1-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-oturma-1-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="1. Bodrum kat planı: oturma yerleri ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Zemin</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-2-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-oturma-2-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Zemin kat planı: oturma yerleri ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>1. Normal</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-3-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-oturma-3-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="1. Normal kat planı: oturma yerleri ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>2. Normal</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-4-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-oturma-4-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="2. Normal kat planı: oturma yerleri ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Çatı</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-5-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="../../img/shadeai/optimized/shadeai-oturma-5-800w.webp"
+                data-srcset="../../img/shadeai/optimized/shadeai-oturma-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Çatı kat planı: oturma yerleri ve akıllı perde kapsamı" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+        </div>
+        <ul class="sa-legend">
+          <li><span class="sa-sw dot" style="background: var(--sa-4)"></span>Perde gereken yer (yılda 117 saatten fazla)</li>
+          <li><span class="sa-sw dot" style="background: var(--sa-seat)"></span>Öteki oturma yerleri</li>
+          <li><span class="sa-sw frame"></span>Akıllı perde kapsamı</li>
+        </ul>
+        <figcaption>Oturma yerleri ve akıllı perde kapsamı. İhtiyaç eşiğini aşan 61 yerin tamamı kapsamda.</figcaption>
+      </figure>
+
+      <div class="sa-figure sa-numbers reveal">
+        <div class="sa-stats three">
+          <div class="sa-stat"><strong>310</strong><span>toplam oturma yeri</span></div>
+          <div class="sa-stat"><strong>61</strong><span>yılda 117 saatten fazla perde gereken oturma yeri</span></div>
+          <div class="sa-stat"><strong>233</strong><span>kapsamdaki oturma yeri</span></div>
+        </div>
+      </div>
+
+
+      <!-- KAPSAM TABLOSU -->
+      <div class="data-table-wrap reveal">
+        <h2>Güncel Kapsam</h2>
+        <table class="data-table sa-table">
+          <thead>
+            <tr>
+              <th>Kalem</th>
+              <th>Adet</th>
+              <th>Yer</th>
+              <th>Nasıl çalışır</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Akıllı perde</td>
+              <td><span>168 pencere</span><span>54 mahal</span></td>
+              <td data-label="Yer">52 ofis, 1 görüşme odası ve 1 kat mutfağı</td>
+              <td data-label="Nasıl çalışır">Motorlu stor perde; perde inince cam yanı ışık grubu yanar</td>
+            </tr>
+            <tr>
+              <td>Manuel perde</td>
+              <td><span>25 pencere</span><span>7 ofis</span></td>
+              <td data-label="Yer">1. bodrum kat ofisleri</td>
+              <td data-label="Nasıl çalışır">Manuel stor perde</td>
+            </tr>
+            <tr>
+              <td>Toplantı odaları</td>
+              <td><span>8 oda</span></td>
+              <td data-label="Yer">3. ve 4. bodrum</td>
+              <td data-label="Nasıl çalışır">Boşken ışık kapanır; klima kapanır ya da beklemeye geçer</td>
+            </tr>
+            <tr>
+              <td>Otopark aydınlatması</td>
+              <td><span>12 bölge</span><span>2 kat</span></td>
+              <td data-label="Yer">3. ve 4. bodrum otoparkı</td>
+              <td data-label="Nasıl çalışır">Boş bölgede bekleme grubu yanar; hareketle bölgenin tamamı yanar</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="data-table-note">Perde adetleri uygulama metrajıyla teyit edilecek.</p>
+      </div>
+
+
+      <!-- OFİS DONANIMI -->
+      <div class="text-block reveal">
+        <h2>Ofiste Ne Var?</h2>
+        <p>Akıllı perdeli bir ofiste dört şey bulunuyor: motorlu stor perde, tavanda ışığı ve hareketi ölçen sensör, üç gruba ayrılmış aydınlatma (duvar dibi, orta, cam yanı) ve hepsini bağlayan besleme ve kontrol hattı. Üç grup ayrı ayrı açılıp kapanıyor; dimleme ve DALI kapsamda değil.</p>
+        <p>Sahadaki altyapı KNX: oda paneli, klima bağlantısı, dokunmatik ekran ve merkezi izleme. İhale paketi perdeyi, KNX cihazlarını, bağlantıyı, programlamayı ve devreye almayı kapsıyor; ShadeAI karar yazılımı bu paketten ayrı.</p>
+      </div>
+
+
+      <!-- KULLANIM -->
+      <div class="text-block right reveal">
+        <h2>Çalışan İçin Ne Değişir?</h2>
+        <p>Çalışanın gördüğü şey basit: sabah güneş göze vurunca perde iner, öğlen güneş çekilince kalkar ve gün ışığı geri gelir. Kontrol yine çalışanda: perde ve ışık elle ayarlanabilir; ışık, perde ve klima oda panelinden yönetilir. Sistem oda bazında çalışır, bir odadaki arıza diğer odaları durdurmaz.</p>
+        <p>İsteğe bağlı bir mod da var: sistem perdeyi yalnız açar, kapatmayı çalışan yapar.</p>
+      </div>
+
+
+      <!-- SONRAKİ ADIMLAR -->
+      <div class="text-block reveal">
+        <h2>Sonraki Adımlar</h2>
+        <p>Sıra uygulamada: perde ve KNX ihalesi, asma tavan kapanmadan kablo çekimi, tavan ve boyadan sonra montaj, bina tesliminden önce devreye alma. Hedef Haziran 2027. İlk yaz, çalışan geri bildirimine göre ince ayar yapılacak.</p>
+        <p>Bu sayfadaki sayılar analiz ve kapsam çalışmasının sonuçlarıdır; sistem henüz devrede değil.</p>
+      </div>
+
+
+      <!-- PROJE VERİLERİ -->
+      <section class="project-data reveal">
+        <div class="data-grid">
+          <div class="data-item">
+            <span class="data-label">Tür</span>
+            <span class="data-value">Bina Otomasyonu · Uygulama</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Araçlar</span>
+            <span class="data-value">Rhino, Grasshopper, C#, KNX</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Yöntem</span>
+            <span class="data-value">Oturma yeri bazlı güneş ve kamaşma analizi</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Çıktı</span>
+            <span class="data-value">54 mahalde 168 pencere için akıllı perde kapsamı</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="project-footer-section">
+        <div class="related-header">
+          <h3>İlgili Projeler</h3>
+        </div>
+        <div class="related-projects reveal">
+          <a href="toplukonut.html" class="related-card">
+            <div class="related-visual">
+              <picture class="render light-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/toplukonut-800w.avif 800w,
+                  ../../anasayfa/optimized/toplukonut-1280w.avif 1280w,
+                  ../../anasayfa/optimized/toplukonut-1920w.avif 1920w,
+                  ../../anasayfa/optimized/toplukonut-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/toplukonut-800w.webp 800w,
+                  ../../anasayfa/optimized/toplukonut-1280w.webp 1280w,
+                  ../../anasayfa/optimized/toplukonut-1920w.webp 1920w,
+                  ../../anasayfa/optimized/toplukonut-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Toplu Konutta Gün Işığı Optimizasyonu"
+                  data-srcset="../../anasayfa/optimized/toplukonut-800w.jpg 800w,
+                  ../../anasayfa/optimized/toplukonut-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/toplukonut-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/toplukonut-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/toplukonut-800w.jpg">
+              </picture>
+              <picture class="sketch light-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/toplukonut-eskiz-800w.avif 800w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-1280w.avif 1280w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-1920w.avif 1920w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/toplukonut-eskiz-800w.webp 800w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-1280w.webp 1280w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-1920w.webp 1920w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Toplu Konut Eskiz"
+                  data-srcset="../../anasayfa/optimized/toplukonut-eskiz-800w.jpg 800w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/toplukonut-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/toplukonut-eskiz-800w.jpg">
+              </picture>
+              <picture class="render dark-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/toplukonut-gece-800w.avif 800w,
+                  ../../anasayfa/optimized/toplukonut-gece-1280w.avif 1280w,
+                  ../../anasayfa/optimized/toplukonut-gece-1920w.avif 1920w,
+                  ../../anasayfa/optimized/toplukonut-gece-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/toplukonut-gece-800w.webp 800w,
+                  ../../anasayfa/optimized/toplukonut-gece-1280w.webp 1280w,
+                  ../../anasayfa/optimized/toplukonut-gece-1920w.webp 1920w,
+                  ../../anasayfa/optimized/toplukonut-gece-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Toplu Konutta Gün Işığı Optimizasyonu"
+                  data-srcset="../../anasayfa/optimized/toplukonut-gece-800w.jpg 800w,
+                  ../../anasayfa/optimized/toplukonut-gece-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/toplukonut-gece-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/toplukonut-gece-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/toplukonut-gece-800w.jpg">
+              </picture>
+              <picture class="sketch dark-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/toplukonut-gece-eskiz-800w.avif 800w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-1280w.avif 1280w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-1920w.avif 1920w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/toplukonut-gece-eskiz-800w.webp 800w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-1280w.webp 1280w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-1920w.webp 1920w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Toplu Konut Eskiz"
+                  data-srcset="../../anasayfa/optimized/toplukonut-gece-eskiz-800w.jpg 800w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/toplukonut-gece-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/toplukonut-gece-eskiz-800w.jpg">
+              </picture>
+            </div>
+            <div class="related-info">
+              <p class="related-meta">Optimizasyon</p>
+              <h4 class="related-title">Toplu Konutta Gün Işığı Optimizasyonu</h4>
+            </div>
+          </a>
+          <a href="uskudar-meydani.html" class="related-card">
+            <div class="related-visual">
+              <picture class="render light-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-800w.avif 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-1280w.avif 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-1920w.avif 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-800w.webp 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-1280w.webp 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-1920w.webp 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Üsküdar Meydanı: Dış Mekânda Konfor"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-800w.jpg 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/uskudar-meydani-800w.jpg">
+              </picture>
+              <picture class="sketch light-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-eskiz-800w.avif 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-1280w.avif 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-1920w.avif 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-eskiz-800w.webp 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-1280w.webp 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-1920w.webp 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Üsküdar Meydanı Eskiz"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-eskiz-800w.jpg 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/uskudar-meydani-eskiz-800w.jpg">
+              </picture>
+              <picture class="render dark-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-gece-800w.avif 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-1280w.avif 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-1920w.avif 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-gece-800w.webp 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-1280w.webp 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-1920w.webp 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Üsküdar Meydanı: Dış Mekânda Konfor"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-gece-800w.jpg 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/uskudar-meydani-gece-800w.jpg">
+              </picture>
+              <picture class="sketch dark-only">
+                <source type="image/avif"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.avif 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-1280w.avif 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-1920w.avif 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.webp 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-1280w.webp 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-1920w.webp 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Üsküdar Meydanı Eskiz"
+                  data-srcset="../../anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.jpg 800w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-1280w.jpg 1280w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-1920w.jpg 1920w,
+                  ../../anasayfa/optimized/uskudar-meydani-gece-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="../../anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.jpg">
+              </picture>
+            </div>
+            <div class="related-info">
+              <p class="related-meta">Optimizasyon</p>
+              <h4 class="related-title">Üsküdar Meydanı: Dış Mekânda Konfor</h4>
+            </div>
+          </a>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner footer-with-directory">
+      <div class="footer-directory" aria-label="Portfolyo kategorileri">
+        <div class="footer-directory-group">
+          <a href="../../index.html#tasarim-all" class="footer-directory-anchor">Tasarım</a>
+          <a href="../../index.html#mimari" class="footer-directory-link">Mimari</a>
+          <a href="../../index.html#web" class="footer-directory-link">Web</a>
+          <a href="../../index.html#mobilya" class="footer-directory-link">Mobilya</a>
+        </div>
+        <div class="footer-directory-group">
+          <a href="../../index.html#arastirma-all" class="footer-directory-anchor">Araştırma</a>
+          <a href="../../index.html#fikir" class="footer-directory-link">Fikir</a>
+          <a href="../../index.html#yayin" class="footer-directory-link">Yayın</a>
+        </div>
+        <div class="footer-directory-group">
+          <a href="../../index.html#yazilim-all" class="footer-directory-anchor">Yazılım</a>
+          <a href="../../index.html#ai" class="footer-directory-link">AI</a>
+          <a href="../../index.html#fabrikasyon" class="footer-directory-link">Fabrikasyon</a>
+          <a href="../../index.html#optimizasyon" class="footer-directory-link">Optimizasyon</a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="mailto:mimarenesyildiz@gmail.com" class="footer-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          E-posta
+        </a>
+        <a href="https://github.com/mimarenesyildiz" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+          </svg>
+          GitHub
+        </a>
+        <a href="https://www.linkedin.com/in/mimarenes/" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
+            <rect x="2" y="9" width="4" height="12"/>
+            <circle cx="4" cy="4" r="2"/>
+          </svg>
+          LinkedIn
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../js/image-loader.js"></script>
+</body>
+</html>

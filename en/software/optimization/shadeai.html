@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/js/lang.js"></script>
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="The sun moves on, but the blind stays down. ShadeAI protects the seated person rather than the façade: 54 rooms and 168 windows, scoped by a daylight analysis.">
+  <meta name="author" content="Enes Yıldız">
+  <meta name="keywords" content="smart blinds, blind automation, daylight analysis, glare, office lighting, KNX, Grasshopper, Rhino, C#, İHH Headquarters Building, Rumman İnşaat">
+  <meta name="theme-color" content="#f8f8f8" id="themeColorMeta">
+  <meta name="view-transition" content="same-origin">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://mimarenes.com/en/software/optimization/shadeai.html">
+  <meta property="og:title" content="ShadeAI: Smart Blind and Lighting Control | Enes Yıldız">
+  <meta property="og:description" content="The sun moves on, but the blind stays down. ShadeAI protects the seated person rather than the façade: 54 rooms and 168 windows, scoped by a daylight analysis.">
+  <meta property="og:image" content="https://mimarenes.com/anasayfa/optimized/shadeai-800w.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="Enes Yıldız">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="tr_TR">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ShadeAI: Smart Blind and Lighting Control | Enes Yıldız">
+  <meta name="twitter:description" content="The sun moves on, but the blind stays down. ShadeAI protects the seated person rather than the façade: 54 rooms and 168 windows, scoped by a daylight analysis.">
+  <meta name="twitter:image" content="https://mimarenes.com/anasayfa/optimized/shadeai-800w.jpg">
+
+  <title>ShadeAI: Smart Blind and Lighting Control | Enes Yıldız</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mimarenes.com/en/software/optimization/shadeai.html">
+  <link rel="alternate" hreflang="tr" href="https://mimarenes.com/yazilim/optimizasyon/shadeai.html">
+  <link rel="alternate" hreflang="en" href="https://mimarenes.com/en/software/optimization/shadeai.html">
+  <link rel="alternate" hreflang="x-default" href="https://mimarenes.com/en/software/optimization/shadeai.html">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="msapplication-TileColor" content="#0f0f0f">
+  <meta name="msapplication-TileImage" content="/mstile-150x150.png">
+  <link rel="stylesheet" href="/fonts/inter.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="/css/nav.css">
+  <link rel="stylesheet" href="/css/subpage.css">
+  <link rel="stylesheet" href="/css/motion.css">
+  <style>
+    /* ========== PAGE-SPECIFIC STYLES ========== */
+
+    /* Perde ihtiyacı ölçeği: ısı haritası ve plan lejantları aynı renkleri kullanır.
+       --sa-4 / --sa-edge / --sa-low / --sa-seat plan görsellerindeki dolgu renkleriyle birebir aynıdır. */
+    :root {
+      --sa-0: #e6e2dc; --sa-1: #f0d2c6; --sa-2: #e4a290; --sa-3: #d26c4e; --sa-4: #cb492e;
+      --sa-edge: #f2bdb1; --sa-low: #dfddd7; --sa-seat: #8e8d8a;
+    }
+    [data-theme="dark"] {
+      --sa-0: #1e1d1c; --sa-1: #3b241e; --sa-2: #6c3529; --sa-3: #a64a34; --sa-4: #dd643f;
+      --sa-edge: #6a210f; --sa-low: #1e1d14; --sa-seat: #63635d;
+    }
+
+    .data-table-wrap h2 {
+      font-size: 11px; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--gray-400); margin-bottom: 20px;
+    }
+    .data-table td:first-child { color: var(--gray-900); font-weight: 500; white-space: nowrap; }
+    .data-table td:nth-child(2) { white-space: nowrap; }
+    .data-table td:nth-child(2) span { display: block; }
+    .data-table-note { margin-top: 16px; font-size: 13px; color: var(--gray-400); }
+
+    /* Ana görsel: saydam zeminli aksonometri */
+    @media (min-width: 769px) {
+      .img-medium.sa-hero { width: min(900px, calc(100% - 10vw)); }
+    }
+    [data-theme="dark"] .sa-hero img { filter: brightness(0.86); }
+
+    /* Sayfaya özgü şekiller */
+    .sa-figure { width: min(1140px, calc(100% - 10vw)); margin: 64px auto; }
+    .sa-figure figcaption {
+      margin-top: 20px; max-width: 760px; font-size: 13px; line-height: 1.6; color: var(--gray-400);
+    }
+    .sa-legend {
+      list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px;
+      margin-top: 24px; font-size: 13px; color: var(--gray-600);
+    }
+    .sa-legend li { display: inline-flex; align-items: center; gap: 8px; }
+    .sa-sw { width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0; }
+    .sa-sw.dot { width: 10px; height: 10px; border-radius: 50%; }
+    .sa-sw.frame { background: transparent; border: 2px solid var(--gray-900); }
+
+    /* Isı haritası: 4 cephe x 12 ay x 9 mesai saati */
+    .sa-heat {
+      display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr));
+      column-gap: 28px;
+    }
+    .sa-heat .p1 { grid-column: 2; }
+    .sa-heat .p2 { grid-column: 3; }
+    .sa-heat .p3 { grid-column: 4; }
+    .sa-heat .p4 { grid-column: 5; }
+    .sa-heat-head { grid-row: 1; padding-bottom: 14px; }
+    .sa-heat-head strong {
+      display: block; font-size: 16px; font-weight: 500; color: var(--gray-900); letter-spacing: -0.01em;
+    }
+    .sa-heat-head span { font-family: var(--mono); font-size: 12px; color: var(--gray-400); }
+    .sa-heat-cells { grid-row: 2; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+    .sa-heat-cells i { aspect-ratio: 4 / 3; background: var(--sa-0); border-radius: 1px; }
+    .sa-heat-cells .l1 { background: var(--sa-1); }
+    .sa-heat-cells .l2 { background: var(--sa-2); }
+    .sa-heat-cells .l3 { background: var(--sa-3); }
+    .sa-heat-cells .l4 { background: var(--sa-4); }
+    .sa-heat-hours {
+      grid-row: 3; display: flex; justify-content: space-between; margin-top: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--gray-400);
+    }
+    .sa-heat-months {
+      grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(12, 1fr); gap: 2px;
+      margin-right: -16px; font-family: var(--mono); font-size: 11px; color: var(--gray-400);
+    }
+    .sa-heat-months span { display: flex; align-items: center; line-height: 1; }
+    .sa-heat-months.m2 { display: none; }
+
+    /* Kat planları */
+    .sa-plans { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+    .sa-plan p {
+      margin-bottom: 10px; font-size: 13px; font-weight: 500; color: var(--gray-900); letter-spacing: -0.01em;
+    }
+    .sa-plan img { width: 100%; height: auto; }
+    /* Karanlık tema: planlar süzgeçle çevrilir; yukarıdaki karanlık lejant renkleri bu süzgecin sonucudur */
+    [data-theme="dark"] .sa-plan img { filter: invert(1) hue-rotate(180deg) saturate(1.6) brightness(0.87); }
+
+    /* Sayı şeridi */
+    .sa-figure.sa-numbers { margin-top: -28px; }
+    .sa-stats {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px;
+      padding-top: 28px; border-top: 1px solid var(--gray-200);
+    }
+    .sa-stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sa-stat strong {
+      display: block; font-family: 'Outfit', sans-serif; font-size: clamp(30px, 4vw, 44px); font-weight: 700;
+      letter-spacing: -0.03em; line-height: 1; color: var(--gray-900);
+    }
+    .sa-stat span { display: block; margin-top: 10px; max-width: 220px; font-size: 13px; line-height: 1.5; color: var(--gray-400); }
+
+    @media (max-width: 900px) {
+      .sa-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .sa-figure { width: auto; padding: 0 20px; margin: 40px 0; }
+      .sa-figure.sa-numbers { margin-top: -8px; }
+      .sa-heat { grid-template-columns: auto repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+      .sa-heat .p1, .sa-heat .p3 { grid-column: 2; }
+      .sa-heat .p2, .sa-heat .p4 { grid-column: 3; }
+      .sa-heat-head.p3, .sa-heat-head.p4 { grid-row: 4; padding-top: 28px; }
+      .sa-heat-cells.p3, .sa-heat-cells.p4 { grid-row: 5; }
+      .sa-heat-hours.p3, .sa-heat-hours.p4 { grid-row: 6; }
+      .sa-heat-months { margin-right: -6px; font-size: 10px; }
+      .sa-heat-cells i { aspect-ratio: 1; }
+      .sa-heat-months.m2 { display: grid; grid-row: 5; }
+      .sa-stats, .sa-stats.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+      /* Dar ekranda tablo satırları alt alta bloklara döner */
+      .data-table-wrap { overflow-x: visible; }
+      .sa-table thead { display: none; }
+      .sa-table, .sa-table tbody, .sa-table tr, .sa-table td { display: block; }
+      .sa-table tr { padding: 18px 0; border-bottom: 1px solid var(--gray-200); }
+      .sa-table tr:first-child { border-top: 2px solid var(--gray-200); }
+      .sa-table tr:last-child { border-bottom: none; padding-bottom: 0; }
+      .sa-table td { padding: 0; border-bottom: none; }
+      .sa-table td:first-child { font-size: 15px; white-space: normal; }
+      .sa-table td:nth-child(2) {
+        margin-top: 4px; font-family: var(--mono); font-size: 12px; color: var(--accent); white-space: normal;
+      }
+      .sa-table td:nth-child(2) span { display: inline; }
+      .sa-table td:nth-child(2) span + span::before { content: " \00b7  "; }
+      .sa-table td[data-label] { margin-top: 12px; }
+      .sa-table td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: 2px;
+        font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gray-400);
+      }
+    }
+    @media (max-width: 560px) {
+      .sa-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CreativeWork",
+        "name": "ShadeAI: Smart Blind and Lighting Control",
+        "description": "Seat-based daylight analysis and smart blind and lighting control for the İHH Headquarters Building: 168 windows in 54 rooms",
+        "url": "https://mimarenes.com/en/software/optimization/shadeai.html",
+        "image": "https://mimarenes.com/anasayfa/optimized/shadeai-800w.jpg",
+        "author": {
+          "@type": "Person",
+          "@id": "https://mimarenes.com/#person",
+          "name": "Enes Yıldız",
+          "url": "https://mimarenes.com"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://mimarenes.com/en/" },
+          { "@type": "ListItem", "position": 2, "name": "Software", "item": "https://mimarenes.com/en/software/" },
+          { "@type": "ListItem", "position": 3, "name": "Optimization", "item": "https://mimarenes.com/en/software/optimization/" },
+          { "@type": "ListItem", "position": 4, "name": "ShadeAI: Smart Blind and Lighting Control" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YK3V82N7CD"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-YK3V82N7CD');
+  </script>
+</head>
+<body class="js-loading">
+  <div id="nav-placeholder"></div>
+  <script src="/js/nav.js"></script>
+
+  <div class="main-content">
+    <main class="page-content">
+
+      <!-- HEADER -->
+      <header class="project-header">
+        <div class="blog-meta">
+          <span class="blog-tag">Building Automation</span>
+          <span class="blog-date">2026–2027</span>
+        </div>
+        <p class="project-eyebrow">Daylight Analysis &amp; Blind Automation</p>
+        <h1 class="project-title">ShadeAI</h1>
+        <p class="project-location">İHH Headquarters Building · Smart Blind and Lighting Control</p>
+      </header>
+
+      <!-- HEADER ANIMATION -->
+      <figure class="motion motion--header" data-motion="/motion/shadeai-header.svg" role="img"
+        aria-label="The same office section shown twice, side by side: a manual blind on the left, ShadeAI on the right. On the sample day the sun reaches the eyes of the person seated at the desk at 09:00. The manual blind drops to the floor and stays closed until 18:00: lost daylight. The ShadeAI blind lowers only far enough to cut the line from the eye to the sun, retracts as the sun climbs, and opens fully at 12:30 when the sun leaves the façade: daylight returns.">
+        <div class="motion-frame"></div>
+      </figure>
+      <script src="/js/motion.js"></script>
+
+
+      <!-- INTRO TEXT -->
+      <div class="text-block reveal">
+        <p>ShadeAI is decision software that drives an office blind by the person sitting inside, not by the façade. It draws a line from each seat to the sun; if that line passes through the glass, the blind lowers only as far as needed to cut it, and rises again once the sun has left the façade.</p>
+        <p>It is being developed at Rumman İnşaat for the smart blind and lighting control of the İHH Headquarters Building. Behind it is a daylight analysis of the whole building: for every room and every seat, how many hours a year a blind is needed. The scope of the smart blinds was built on that calculation: currently 168 windows in 54 rooms. The next step is the tender for blinds and KNX; commissioning is targeted for June 2027.</p>
+      </div>
+
+
+      <!-- PROCESS DIAGRAM -->
+      <div class="process-timeline reveal">
+        <div class="timeline-inner">
+          <div class="timeline-line-wrap">
+            <div class="timeline-line"></div>
+            <div class="timeline-steps">
+              <div class="tl-step">
+                <div class="tl-dot">1</div>
+                <div class="tl-body">
+                  <h4>Seats</h4>
+                  <ul>
+                    <li>5 floor plans</li>
+                    <li>310 seats</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step">
+                <div class="tl-dot">2</div>
+                <div class="tl-body">
+                  <h4>Sun Analysis</h4>
+                  <ul>
+                    <li>Year-round, working hours</li>
+                    <li>Four façades</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step active">
+                <div class="tl-dot">3</div>
+                <div class="tl-body">
+                  <h4>Need Threshold</h4>
+                  <ul>
+                    <li>117 hours a year</li>
+                    <li>5% of working hours</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step active">
+                <div class="tl-dot">4</div>
+                <div class="tl-body">
+                  <h4>Scope</h4>
+                  <ul>
+                    <li>54 rooms</li>
+                    <li>168 windows</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tl-step">
+                <div class="tl-dot">5</div>
+                <div class="tl-body">
+                  <h4>Delivery</h4>
+                  <ul>
+                    <li>Next step: tender</li>
+                    <li>Target: June 2027</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- HERO: Axonometric -->
+      <div class="img-medium center sa-hero reveal">
+        <picture>
+          <source type="image/avif"
+            data-srcset="/img/shadeai/optimized/shadeai-1-800w.avif 800w,
+            /img/shadeai/optimized/shadeai-1-1280w.avif 1280w,
+            /img/shadeai/optimized/shadeai-1-1920w.avif 1920w"
+            sizes="(max-width: 768px) 100vw, 900px">
+          <source type="image/webp"
+            data-srcset="/img/shadeai/optimized/shadeai-1-800w.webp 800w,
+            /img/shadeai/optimized/shadeai-1-1280w.webp 1280w,
+            /img/shadeai/optimized/shadeai-1-1920w.webp 1920w"
+            sizes="(max-width: 768px) 100vw, 900px">
+          <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2000 1466'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-1-800w.webp"
+            data-srcset="/img/shadeai/optimized/shadeai-1-800w.webp 800w,
+            /img/shadeai/optimized/shadeai-1-1280w.webp 1280w,
+            /img/shadeai/optimized/shadeai-1-1920w.webp 1920w"
+            sizes="(max-width: 768px) 100vw, 900px"
+            alt="Axonometric view of the İHH Headquarters Building with some windows highlighted in red" decoding="async" width="980" height="718" loading="lazy">
+        </picture>
+      </div>
+      <p class="img-caption center">İHH Headquarters Building. The façade image is from the earlier study; see the plans below for the current scope.</p>
+
+
+      <!-- THE SILENT LOSS -->
+      <div class="text-block reveal">
+        <h2>The Silent Loss</h2>
+        <p>The sun moves on, but the blind can stay down. Take a sample day: at 09:00 the sun hits the eyes and the blind comes down. The right reaction. After 12:30 the sun has left the façade, yet nobody raises the blind; it stays closed until evening. That is daylight lost to neglect.</p>
+        <p>Research points the same way: office workers touch their blinds only a few times a month (O'Brien et al., 2013).</p>
+      </div>
+
+
+      <!-- COMPARISON CARDS -->
+      <div class="comparison reveal">
+        <div class="comparison-card">
+          <p class="comparison-label">Single-photosensor façade systems</p>
+          <h3>Protects the façade</h3>
+          <ul>
+            <li>45%: users manually corrected the automatic blind movement (Reinhart &amp; Voss, 2003; cited from a secondary source)</li>
+            <li>77.5%: automatic mode was switched off permanently in 31 of 40 offices (Meerbeek et al., 2014)</li>
+          </ul>
+        </div>
+        <div class="comparison-card accent">
+          <p class="comparison-label">ShadeAI</p>
+          <h3>Protects the person's position</h3>
+          <ul>
+            <li>A line from the seat to the sun</li>
+            <li>A blind that lowers only as far as needed</li>
+            <li>When the sun moves on, the blind rises and daylight returns</li>
+            <li>Blind and light can still be set by hand</li>
+          </ul>
+        </div>
+      </div>
+
+
+      <!-- APPROACH -->
+      <div class="text-block right reveal">
+        <h2>Approach</h2>
+        <p>Automatic blinds are not new; the real question is what the decision is based on. A single photosensor facing the façade does not know who sits where inside. ShadeAI decides from the seat: the system protects the person's position, not the façade.</p>
+        <p>Lighting follows the same decision: in offices with smart blinds, the window-side lighting group switches on when the blind comes down. Switching by daylight is tied to defined hours and thresholds.</p>
+      </div>
+
+
+      <!-- THROUGH THE YEAR: heat map -->
+      <div class="text-block reveal">
+        <h2>Through the Year</h2>
+        <p>For each façade the analysis sweeps the twelve months and the working hours (09:00–18:00). The result splits sharply by orientation: the south needs blinds all year, the north mostly from April to August. The south-east façade adds up to 934 hours a year and the south-west to 809; the north-east to 295 and the north-west to 133.</p>
+      </div>
+
+      <figure class="sa-figure reveal">
+        <div class="sa-heat">
+          <div class="sa-heat-months m1" aria-hidden="true"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          <div class="sa-heat-months m2" aria-hidden="true"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          <div class="sa-heat-head p1"><strong>North-west</strong><span>133 hours a year</span></div>
+          <div class="sa-heat-cells p1" role="img" aria-label="North-west façade: share of days on which a blind is needed, by month and working hour; 133 hours a year in total."><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i></i><i></i><i></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i class="l3"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l1"></i><i class="l3"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="sa-heat-hours p1" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+          <div class="sa-heat-head p2"><strong>North-east</strong><span>295 hours a year</span></div>
+          <div class="sa-heat-cells p2" role="img" aria-label="North-east façade: share of days on which a blind is needed, by month and working hour; 295 hours a year in total."><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i></i><i class="l1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l1"></i><i class="l1"></i><i></i><i class="l1"></i><i></i><i></i><i class="l4"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="sa-heat-hours p2" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+          <div class="sa-heat-head p3"><strong>South-east</strong><span>934 hours a year</span></div>
+          <div class="sa-heat-cells p3" role="img" aria-label="South-east façade: share of days on which a blind is needed, by month and working hour; 934 hours a year in total."><i class="l2"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i class="l1"></i><i></i><i></i><i></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l1"></i><i></i><i></i><i></i><i class="l3"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l4"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i></div>
+          <div class="sa-heat-hours p3" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+          <div class="sa-heat-head p4"><strong>South-west</strong><span>809 hours a year</span></div>
+          <div class="sa-heat-cells p4" role="img" aria-label="South-west façade: share of days on which a blind is needed, by month and working hour; 809 hours a year in total."><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l3"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l2"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l4"></i><i class="l3"></i><i class="l3"></i><i></i><i></i><i></i><i class="l1"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i class="l4"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i></i></div>
+          <div class="sa-heat-hours p4" aria-hidden="true"><span>09</span><span>12</span><span>15</span><span>18</span></div>
+        </div>
+        <ul class="sa-legend">
+          <li><span class="sa-sw" style="background: var(--sa-4)"></span>More than three quarters of days</li>
+          <li><span class="sa-sw" style="background: var(--sa-3)"></span>Half to three quarters</li>
+          <li><span class="sa-sw" style="background: var(--sa-2)"></span>A quarter to half</li>
+          <li><span class="sa-sw" style="background: var(--sa-1)"></span>Less than a quarter</li>
+          <li><span class="sa-sw" style="background: var(--sa-0)"></span>No days</li>
+        </ul>
+        <figcaption>Rows are months, columns are working hours (09–18). Colour shows the share of days in that month and hour on which a blind is needed. A façade total counts the hours in which at least one office facing that way needs a blind (ground and roof floors included).</figcaption>
+      </figure>
+
+
+      <!-- HIGHLIGHT -->
+      <div class="highlight-block reveal">
+        <p>A blind-needed hour is a working hour with glare in the eyes, sun on the person, too much light on the desk or sun on the screen. Above <span class="hl-accent">117 hours a year</span>, 5% of working hours, a blind counts as necessary.</p>
+      </div>
+
+
+      <!-- ROOM BY ROOM: need plans -->
+      <div class="text-block reveal">
+        <h2>Room by Room</h2>
+        <p>The same calculation was run for each room. On the plans, the fill colour shows the blind need from the daylight analysis and the black outline shows the smart-blind scope: above 117 hours a year a blind is needed, 40–117 hours is borderline, below 40 hours the need is low.</p>
+        <p>The scope is not limited to the rooms above the threshold. In the north offices of floors 1 and 2 the need per room does not exceed 117 hours; they were included so that every employee gets the same provision. The seven offices on basement floor 1 will have manual roller blinds.</p>
+      </div>
+
+      <figure class="sa-figure reveal">
+        <div class="sa-plans">
+          <div class="sa-plan">
+            <p>Basement 1</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-1-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-ihtiyac-1-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Basement 1 plan: blind need of the rooms and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Ground</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-2-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-ihtiyac-2-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Ground plan: blind need of the rooms and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Floor 1</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-3-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-ihtiyac-3-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Floor 1 plan: blind need of the rooms and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Floor 2</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-4-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-ihtiyac-4-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Floor 2 plan: blind need of the rooms and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Roof Floor</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-5-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-ihtiyac-5-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-ihtiyac-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Roof Floor plan: blind need of the rooms and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+        </div>
+        <ul class="sa-legend">
+          <li><span class="sa-sw" style="background: var(--sa-4)"></span>Blind needed (over 117 hours)</li>
+          <li><span class="sa-sw" style="background: var(--sa-edge)"></span>Borderline (40–117 hours)</li>
+          <li><span class="sa-sw" style="background: var(--sa-low)"></span>Low need (under 40 hours)</li>
+          <li><span class="sa-sw frame"></span>Smart-blind scope</li>
+        </ul>
+        <figcaption>Daylight analysis and smart-blind scope. On the plans, the top edge faces north-west and the right edge north-east.</figcaption>
+      </figure>
+
+      <div class="sa-figure sa-numbers reveal">
+        <div class="sa-stats">
+          <div class="sa-stat"><strong>52</strong><span>offices</span></div>
+          <div class="sa-stat"><strong>2</strong><span>consultation room and kitchenette</span></div>
+          <div class="sa-stat"><strong>54</strong><span>rooms in total</span></div>
+          <div class="sa-stat"><strong>168</strong><span>windows with smart blinds</span></div>
+        </div>
+      </div>
+
+
+      <!-- FOR WHOM: seats -->
+      <div class="text-block right reveal">
+        <h2>For Whom?</h2>
+        <p>The analysis does not stop at room averages; it looks at individual seats. The building has 310 seats. At 61 of them a blind is needed for more than 117 hours a year, and all 61 are within the scope. The offices in the scope hold 233 seats in total.</p>
+        <p>The 233 counts the seats of the offices in the scope; the consultation room and the kitchenette are not included. The number of seats is not the number of employees.</p>
+      </div>
+
+      <figure class="sa-figure reveal">
+        <div class="sa-plans">
+          <div class="sa-plan">
+            <p>Basement 1</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-1-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-oturma-1-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-1-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Basement 1 plan: seats and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Ground</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-2-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-oturma-2-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-2-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Ground plan: seats and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Floor 1</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-3-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-oturma-3-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-3-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Floor 1 plan: seats and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Floor 2</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-4-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-oturma-4-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-4-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Floor 2 plan: seats and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+          <div class="sa-plan">
+            <p>Roof Floor</p>
+            <picture>
+              <source type="image/avif"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-5-800w.avif 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <source type="image/webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 798'%3E%3C/svg%3E" data-src="/img/shadeai/optimized/shadeai-oturma-5-800w.webp"
+                data-srcset="/img/shadeai/optimized/shadeai-oturma-5-800w.webp 800w"
+                sizes="(max-width: 560px) 50vw, (max-width: 900px) 33vw, 220px"
+                alt="Roof Floor plan: seats and the smart-blind scope" decoding="async" width="800" height="798" loading="lazy">
+            </picture>
+          </div>
+        </div>
+        <ul class="sa-legend">
+          <li><span class="sa-sw dot" style="background: var(--sa-4)"></span>Seat that needs a blind (over 117 hours a year)</li>
+          <li><span class="sa-sw dot" style="background: var(--sa-seat)"></span>Other seats</li>
+          <li><span class="sa-sw frame"></span>Smart-blind scope</li>
+        </ul>
+        <figcaption>Seats and smart-blind scope. All 61 seats above the need threshold are within the scope.</figcaption>
+      </figure>
+
+      <div class="sa-figure sa-numbers reveal">
+        <div class="sa-stats three">
+          <div class="sa-stat"><strong>310</strong><span>seats in total</span></div>
+          <div class="sa-stat"><strong>61</strong><span>seats that need a blind for more than 117 hours a year</span></div>
+          <div class="sa-stat"><strong>233</strong><span>seats within the scope</span></div>
+        </div>
+      </div>
+
+
+      <!-- SCOPE TABLE -->
+      <div class="data-table-wrap reveal">
+        <h2>Current Scope</h2>
+        <table class="data-table sa-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Quantity</th>
+              <th>Where</th>
+              <th>How it works</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Smart blinds</td>
+              <td><span>168 windows</span><span>54 rooms</span></td>
+              <td data-label="Where">52 offices, 1 consultation room and 1 kitchenette</td>
+              <td data-label="How it works">Motorized roller blind; the window-side lighting group switches on when the blind comes down</td>
+            </tr>
+            <tr>
+              <td>Manual blinds</td>
+              <td><span>25 windows</span><span>7 offices</span></td>
+              <td data-label="Where">Offices on basement floor 1</td>
+              <td data-label="How it works">Manual roller blind</td>
+            </tr>
+            <tr>
+              <td>Meeting rooms</td>
+              <td><span>8 rooms</span></td>
+              <td data-label="Where">Basement floors 3 and 4</td>
+              <td data-label="How it works">Lights switch off when the room is empty; air conditioning switches off or goes to standby</td>
+            </tr>
+            <tr>
+              <td>Car park lighting</td>
+              <td><span>12 zones</span><span>2 floors</span></td>
+              <td data-label="Where">Car parks on basement floors 3 and 4</td>
+              <td data-label="How it works">A standby group stays on in an empty zone; movement lights the whole zone</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="data-table-note">Blind quantities will be confirmed against the site take-off.</p>
+      </div>
+
+
+      <!-- OFFICE HARDWARE -->
+      <div class="text-block reveal">
+        <h2>In the Office</h2>
+        <p>An office with smart blinds has four things: a motorized roller blind, a ceiling sensor that reads light and movement, lighting split into three groups (wall side, middle, window side) and the supply and control line that ties them together. The three groups switch separately; dimming and DALI are outside the scope.</p>
+        <p>The field infrastructure is KNX: room panel, air-conditioning link, touch screen and central monitoring. The tender package covers the blinds, KNX devices, wiring, programming and commissioning; the ShadeAI decision software is separate from that package.</p>
+      </div>
+
+
+      <!-- IN USE -->
+      <div class="text-block right reveal">
+        <h2>What Changes for the Employee?</h2>
+        <p>What the employee sees is simple: in the morning the blind comes down when the sun hits the eyes; at midday, when the sun moves on, it rises and daylight returns. Control stays with the person: blind and light can be set by hand, and light, blind and air conditioning are managed from the room panel. The system works room by room, so a fault in one room does not stop the others.</p>
+        <p>There is also an optional mode in which the system only opens the blind and leaves closing to the employee.</p>
+      </div>
+
+
+      <!-- NEXT STEPS -->
+      <div class="text-block reveal">
+        <h2>Next Steps</h2>
+        <p>Delivery comes next: the tender for blinds and KNX, cabling before the suspended ceiling is closed, installation after ceiling and paint, commissioning before the building is handed over. The target is June 2027. In the first summer the system will be fine-tuned according to employee feedback.</p>
+        <p>The numbers on this page come from the analysis and the scope study; the system is not yet in operation.</p>
+      </div>
+
+
+      <!-- PROJECT DATA -->
+      <section class="project-data reveal">
+        <div class="data-grid">
+          <div class="data-item">
+            <span class="data-label">Type</span>
+            <span class="data-value">Building Automation · Implementation</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Tools</span>
+            <span class="data-value">Rhino, Grasshopper, C#, KNX</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Method</span>
+            <span class="data-value">Seat-based sun and glare analysis</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Output</span>
+            <span class="data-value">Smart-blind scope for 168 windows in 54 rooms</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="project-footer-section">
+        <div class="related-header">
+          <h3>Related Projects</h3>
+        </div>
+        <div class="related-projects reveal">
+          <a href="mass-housing-daylight.html" class="related-card">
+            <div class="related-visual">
+              <picture class="render light-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/toplukonut-800w.avif 800w,
+                  /anasayfa/optimized/toplukonut-1280w.avif 1280w,
+                  /anasayfa/optimized/toplukonut-1920w.avif 1920w,
+                  /anasayfa/optimized/toplukonut-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/toplukonut-800w.webp 800w,
+                  /anasayfa/optimized/toplukonut-1280w.webp 1280w,
+                  /anasayfa/optimized/toplukonut-1920w.webp 1920w,
+                  /anasayfa/optimized/toplukonut-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Daylight Optimization in Mass Housing"
+                  data-srcset="/anasayfa/optimized/toplukonut-800w.jpg 800w,
+                  /anasayfa/optimized/toplukonut-1280w.jpg 1280w,
+                  /anasayfa/optimized/toplukonut-1920w.jpg 1920w,
+                  /anasayfa/optimized/toplukonut-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/toplukonut-800w.jpg">
+              </picture>
+              <picture class="sketch light-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/toplukonut-eskiz-800w.avif 800w,
+                  /anasayfa/optimized/toplukonut-eskiz-1280w.avif 1280w,
+                  /anasayfa/optimized/toplukonut-eskiz-1920w.avif 1920w,
+                  /anasayfa/optimized/toplukonut-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/toplukonut-eskiz-800w.webp 800w,
+                  /anasayfa/optimized/toplukonut-eskiz-1280w.webp 1280w,
+                  /anasayfa/optimized/toplukonut-eskiz-1920w.webp 1920w,
+                  /anasayfa/optimized/toplukonut-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Mass Housing Sketch"
+                  data-srcset="/anasayfa/optimized/toplukonut-eskiz-800w.jpg 800w,
+                  /anasayfa/optimized/toplukonut-eskiz-1280w.jpg 1280w,
+                  /anasayfa/optimized/toplukonut-eskiz-1920w.jpg 1920w,
+                  /anasayfa/optimized/toplukonut-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/toplukonut-eskiz-800w.jpg">
+              </picture>
+              <picture class="render dark-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/toplukonut-gece-800w.avif 800w,
+                  /anasayfa/optimized/toplukonut-gece-1280w.avif 1280w,
+                  /anasayfa/optimized/toplukonut-gece-1920w.avif 1920w,
+                  /anasayfa/optimized/toplukonut-gece-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/toplukonut-gece-800w.webp 800w,
+                  /anasayfa/optimized/toplukonut-gece-1280w.webp 1280w,
+                  /anasayfa/optimized/toplukonut-gece-1920w.webp 1920w,
+                  /anasayfa/optimized/toplukonut-gece-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Daylight Optimization in Mass Housing"
+                  data-srcset="/anasayfa/optimized/toplukonut-gece-800w.jpg 800w,
+                  /anasayfa/optimized/toplukonut-gece-1280w.jpg 1280w,
+                  /anasayfa/optimized/toplukonut-gece-1920w.jpg 1920w,
+                  /anasayfa/optimized/toplukonut-gece-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/toplukonut-gece-800w.jpg">
+              </picture>
+              <picture class="sketch dark-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/toplukonut-gece-eskiz-800w.avif 800w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-1280w.avif 1280w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-1920w.avif 1920w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/toplukonut-gece-eskiz-800w.webp 800w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-1280w.webp 1280w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-1920w.webp 1920w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Mass Housing Sketch"
+                  data-srcset="/anasayfa/optimized/toplukonut-gece-eskiz-800w.jpg 800w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-1280w.jpg 1280w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-1920w.jpg 1920w,
+                  /anasayfa/optimized/toplukonut-gece-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/toplukonut-gece-eskiz-800w.jpg">
+              </picture>
+            </div>
+            <div class="related-info">
+              <p class="related-meta">Optimization</p>
+              <h4 class="related-title">Daylight Optimization in Mass Housing</h4>
+            </div>
+          </a>
+          <a href="uskudar-square.html" class="related-card">
+            <div class="related-visual">
+              <picture class="render light-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-800w.avif 800w,
+                  /anasayfa/optimized/uskudar-meydani-1280w.avif 1280w,
+                  /anasayfa/optimized/uskudar-meydani-1920w.avif 1920w,
+                  /anasayfa/optimized/uskudar-meydani-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-800w.webp 800w,
+                  /anasayfa/optimized/uskudar-meydani-1280w.webp 1280w,
+                  /anasayfa/optimized/uskudar-meydani-1920w.webp 1920w,
+                  /anasayfa/optimized/uskudar-meydani-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Üsküdar Square: Outdoor Comfort"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-800w.jpg 800w,
+                  /anasayfa/optimized/uskudar-meydani-1280w.jpg 1280w,
+                  /anasayfa/optimized/uskudar-meydani-1920w.jpg 1920w,
+                  /anasayfa/optimized/uskudar-meydani-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/uskudar-meydani-800w.jpg">
+              </picture>
+              <picture class="sketch light-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-eskiz-800w.avif 800w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-1280w.avif 1280w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-1920w.avif 1920w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-eskiz-800w.webp 800w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-1280w.webp 1280w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-1920w.webp 1920w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Üsküdar Square Sketch"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-eskiz-800w.jpg 800w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-1280w.jpg 1280w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-1920w.jpg 1920w,
+                  /anasayfa/optimized/uskudar-meydani-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/uskudar-meydani-eskiz-800w.jpg">
+              </picture>
+              <picture class="render dark-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-gece-800w.avif 800w,
+                  /anasayfa/optimized/uskudar-meydani-gece-1280w.avif 1280w,
+                  /anasayfa/optimized/uskudar-meydani-gece-1920w.avif 1920w,
+                  /anasayfa/optimized/uskudar-meydani-gece-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-gece-800w.webp 800w,
+                  /anasayfa/optimized/uskudar-meydani-gece-1280w.webp 1280w,
+                  /anasayfa/optimized/uskudar-meydani-gece-1920w.webp 1920w,
+                  /anasayfa/optimized/uskudar-meydani-gece-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="render" alt="Üsküdar Square: Outdoor Comfort"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-gece-800w.jpg 800w,
+                  /anasayfa/optimized/uskudar-meydani-gece-1280w.jpg 1280w,
+                  /anasayfa/optimized/uskudar-meydani-gece-1920w.jpg 1920w,
+                  /anasayfa/optimized/uskudar-meydani-gece-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/uskudar-meydani-gece-800w.jpg">
+              </picture>
+              <picture class="sketch dark-only">
+                <source type="image/avif"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.avif 800w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-1280w.avif 1280w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-1920w.avif 1920w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-2560w.avif 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <source type="image/webp"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.webp 800w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-1280w.webp 1280w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-1920w.webp 1920w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-2560w.webp 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px">
+                <img class="sketch" alt="Üsküdar Square Sketch"
+                  data-srcset="/anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.jpg 800w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-1280w.jpg 1280w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-1920w.jpg 1920w,
+                  /anasayfa/optimized/uskudar-meydani-gece-eskiz-2560w.jpg 2560w"
+                  sizes="(max-width: 800px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" data-src="/anasayfa/optimized/uskudar-meydani-gece-eskiz-800w.jpg">
+              </picture>
+            </div>
+            <div class="related-info">
+              <p class="related-meta">Optimization</p>
+              <h4 class="related-title">Üsküdar Square: Outdoor Comfort</h4>
+            </div>
+          </a>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner footer-with-directory">
+      <div class="footer-directory" aria-label="Portfolio categories">
+        <div class="footer-directory-group">
+          <a href="/en/index.html#design-all" class="footer-directory-anchor">Design</a>
+          <a href="/en/index.html#architecture" class="footer-directory-link">Architecture</a>
+          <a href="/en/index.html#web" class="footer-directory-link">Web</a>
+          <a href="/en/index.html#furniture" class="footer-directory-link">Furniture</a>
+        </div>
+        <div class="footer-directory-group">
+          <a href="/en/index.html#research-all" class="footer-directory-anchor">Research</a>
+          <a href="/en/index.html#ideas" class="footer-directory-link">Ideas</a>
+          <a href="/en/index.html#publications" class="footer-directory-link">Publications</a>
+        </div>
+        <div class="footer-directory-group">
+          <a href="/en/index.html#software-all" class="footer-directory-anchor">Software</a>
+          <a href="/en/index.html#ai" class="footer-directory-link">AI</a>
+          <a href="/en/index.html#fabrication" class="footer-directory-link">Fabrication</a>
+          <a href="/en/index.html#optimization" class="footer-directory-link">Optimization</a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="mailto:mimarenesyildiz@gmail.com" class="footer-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          Email
+        </a>
+        <a href="https://github.com/mimarenesyildiz" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+          </svg>
+          GitHub
+        </a>
+        <a href="https://www.linkedin.com/in/mimarenes/" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
+            <rect x="2" y="9" width="4" height="12"/>
+            <circle cx="4" cy="4" r="2"/>
+          </svg>
+          LinkedIn
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/image-loader.js"></script>
+</body>
+</html>
