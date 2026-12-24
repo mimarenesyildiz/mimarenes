@@ -100,8 +100,20 @@ img { max-width: 100%; height: auto; display: block; }
 .blog-date { font-size: 13px; color: var(--gray-400); }
 
 /* ---------- Scroll Reveal ---------- */
-.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.45s ease; }
 .reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* Hareket azaltma tercihi: bloklar kaymadan, başlık beklemeden görünür */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}
 
 /* ---------- Text Blocks ---------- */
 .text-block { padding: 0 5vw; margin: 64px 0; max-width: 680px; }

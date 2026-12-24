@@ -2,21 +2,26 @@
 """Toplu Konut sayfa içi animasyonu: kat kat.
 
 Sayfadaki "Katlara Göre Optimizasyon Karşılaştırması" tablosunun hareketli
-okuması. Solda bloğun kat şeması (zemin + 5 kat), sağda her katın DA150 değeri.
-Sırayla dört durum oynar: mevcut, taşıma, döndürme, döndürme + taşıma. Halka
-katın mevcut değeridir ve yerinde kalır; nokta senaryonun değerine kayar,
-aradaki çizgi kazancı ya da kaybı gösterir. Şemadaki katlar da değere göre
-koyulaşır.
+okuması: her katın DA150 değeri, alt alta, bloğun katları gibi dizili. Sırayla
+dört durum oynar: mevcut, taşıma, döndürme, döndürme + taşıma. Halka katın
+mevcut değeridir ve yerinde kalır; işaret senaryonun değerine kayar.
 
-Tablonun 24 değeri ve ortalama satırı aynen kullanılır; üreteç çalışırken
-sayfadaki tabloyla karşılaştırır. Ortalama satırı ayrı durur: tablodaki
-ortalama altı katın düz ortalaması olmadığı için katların arasına çizgi olarak
-çekilmez.
+Gerileyen kat ilerleyenden ayrı çizilir:
+  - ilerleyen kat: vurgu renginde dolu nokta, halkadan noktaya dolu çizgi
+  - gerileyen kat: mürekkep renginde sola bakan ok, halkaya kesik çizgi
+Taşıma zemin ve 1. katı, döndürme zemin ve 5. katı geriletir; ikisi birlikte
+her katı ilerletir. Üreteç bunu sayfadaki tablodan denetler.
 
-Soldaki çizim bir şemadır: altı eşit kat. Sayfada kesit ya da kat yüksekliği
-olmadığı için cephe, pencere ve komşu bina çizilmez.
+Tablonun 24 değeri ve ortalama satırı aynen kullanılır. Ortalama satırı ayrı
+durur: tablodaki ortalama altı katın düz ortalaması olmadığı için katların
+arasına çizgi olarak çekilmez.
 
-Dar ekranda şema üstte, değerler altta durur; değerlerin yanına kat adları gelir.
+Soldaki dar blok bir şemadır: altı eşit kat, satırlar katlardan çıkar. Sayfada
+kesit ya da kat yüksekliği olmadığı için cephe, pencere ve komşu bina çizilmez.
+
+Dar ekranda aynı SVG içinde ayrı, sade bir sürüm görünür (.narrow): yalnız altı
+kat, halkalar ve işaretler. Blok şeması, ortalama satırı ve satır başına
+değerler yoktur (değerler hemen üstteki tabloda); ölçek dört sayıyla durur.
 
 Kullanım:  python motion/toplukonut-floors.py      -> motion/toplukonut-floors.svg
 """
@@ -43,32 +48,46 @@ FLOORS = [
 ]
 MEAN = ("ortalama", "average", 59.7, 59.8, 62.6, 66.5)
 STATES = [("mevcut", "current"), ("taşıma", "move"), ("döndürme", "rotate"), ("döndürme + taşıma", "rotate + move")]
-ROWS = FLOORS + [MEAN]
+LO, HI = 50, 80                                      # eksenin uçları (%)
+N = len(FLOORS)
 
 # ------------------------------------------------------------------ geometri
-W, H = 1200, 400
-P1X, P2X = 120, 530                                  # panellerin sol kenarı
-RP = 40                                              # kat aralığı
-Y0 = 70                                              # 5. katın üstü
-GROUND = Y0 + len(FLOORS) * RP
-LBL_X = 70                                           # kat adlarının sağ kenarı (sol panel)
-SX0, SX1 = 84, 304                                   # şemada katların sol ve sağ kenarı
-LO, HI = 50, 80                                      # eksenin uçları (%)
-PLOT0, PLOT1 = 80, 470                               # eksen uçlarının x'i (sağ panel)
-UNIT = (PLOT1 - PLOT0) / (HI - LO)                   # bir puanın boyu
-VAL_X = PLOT1 + 18
-MEAN_Y = GROUND + 40                                 # ortalama satırının ortası
-# dar ekran (kök 2 kat büyür; ölçüler büyümeden önceki birimle)
-M_P1X, M_P2X, M_P2Y = 110, 28, 372
+W, H = 1200, 380
+# geniş ekran: kat adları, dar blok şeması, değerler ve sağda sayılar; altta ortalama satırı
+WIDE = dict(key="w", cls="wide", y0=74, rp=40, mean=42, lbl=185, strip=(201, 271), p0=330, p1=1045, val=1065,
+            head=30, tick=58, hx=(336, 348, 452, 464, 1045), ring=5.5, dot=5, tri=(10, 5.5), bar=4)
+# dar ekran (kök M_SCALE kat büyür; ölçüler büyümeden önceki birimle): yalnız altı kat
+M_SCALE = 2
+NARROW = dict(key="n", cls="narrow", y0=80, rp=60, mean=None, lbl=92, strip=None, p0=110, p1=574, val=None,
+              head=30, tick=64, hx=(20, 34, 146, 160, 590), ring=7, dot=6, tri=(11, 6.5), bar=5)
+M_H = (NARROW["y0"] + N * NARROW["rp"] + 14) * M_SCALE   # dar ekranda çerçevenin boyu (viewBox birimi)
+FONTS = {"lb": 14.5, "ax": 14.5, "lg": 14.5, "st": 15, "v0": 15, "v1": 15.5}        # geniş ekran
+FONTS_T1 = {"lb": 17.5, "ax": 17.5, "lg": 17.5, "st": 18, "v0": 18, "v1": 18.5}     # 901-1100 px
+FONTS_T2 = {"lb": 20.5, "ax": 20.5, "lg": 20.5, "st": 20.5, "v0": 20.5, "v1": 20.5}  # 769-900 px
+FONTS_M = {"lb": 19.5, "ax": 19, "lg": 19.5, "st": 19.5}                            # telefon
+CH = 0.6                                             # mono yazıda bir harfin eni (em); en geniş yazı tipine göre
 
 
-def yc(k):
+def rows(L):
+    return FLOORS + [MEAN] if L["mean"] else FLOORS
+
+
+def unit(L):
+    """Bir puanın boyu."""
+    return (L["p1"] - L["p0"]) / (HI - LO)
+
+
+def gx(L, v):
+    return L["p0"] + (v - LO) * unit(L)
+
+
+def ground(L):
+    return L["y0"] + N * L["rp"]
+
+
+def yc(L, k):
     """k. satırın ortası (0 zemin ... 5 beşinci kat, 6 ortalama)."""
-    return MEAN_Y if k == len(FLOORS) else Y0 + (len(FLOORS) - 1 - k) * RP + RP / 2
-
-
-def gx(v):
-    return PLOT0 + (v - LO) * UNIT
+    return ground(L) + L["mean"] if k == N else L["y0"] + (N - 1 - k) * L["rp"] + L["rp"] / 2
 
 
 def num(v, en=False):
@@ -77,19 +96,14 @@ def num(v, en=False):
     return s if en else s.replace(".", ",")
 
 
-def tint(v):
-    """Kat şemasında koyuluk: değer arttıkça koyulaşır."""
-    return 0.06 + (v - LO) / (HI - LO) * 0.5
-
-
 # ------------------------------------------------------------------ zamanlama (sn)
-T = 15.0
-D0 = 1.2
-T_M = 0.5                                            # mevcut değerler
-T_S = (3.0, 5.6, 8.2)                                # üç senaryonun başlangıcı
-D_S = (0.7, 0.8, 1.0)                                # noktaların kayma süresi
+T = 14.6
+D0 = 1.0
+T_M = 0.4                                            # mevcut değerler
+T_S = (2.4, 5.4, 8.6)                                # üç senaryonun başlangıcı
+D_S = (0.8, 0.9, 1.0)                                # işaretlerin kayma süresi
 LAG = 0.06                                           # katlar alttan üste küçük gecikmeyle oynar
-T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 12.8, 13.2, 13.3, 13.6, 14.0
+T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 12.9, 13.3, 13.4, 13.7, 14.1
 EASE = "cubic-bezier(.65,0,.25,1)"
 
 M = kit.Moves(NS, T, T_RESET)
@@ -99,149 +113,222 @@ R0, R1 = p(T_RESET - 0.01), p(T_RESET)
 
 def swap(k, s, body):
     """s. durumun yazısı: sırası gelince belirir, bir sonraki durum gelince kaybolur."""
-    t_in = (T_M + k * 0.1) if s == 0 else (T_S[s - 1] + 0.15 + k * LAG)
+    t_in = (T_M + k * 0.08) if s == 0 else (T_S[s - 1] + 0.15 + k * LAG)
     shown = f'<g class="{M.cls("show", t_in, 0.3)}">{body}</g>'
     if s == len(STATES) - 1:
         return shown
     return f'<g class="{M.cls("hide", T_S[s] + k * LAG, 0.2)}">{shown}</g>'
 
 
-# ------------------------------------------------------------------ sol panel: kat şeması
-def stack():
-    o = ['<g class="p1">']
-    n = len(FLOORS)
-    # katların lekesi (değere göre koyulaşır)
-    o.append('<g class="fade" style="--d:.5s">' + "".join(
-        f'<rect class="lit t{k}" x="{SX0}" y="{Y0 + (n - 1 - k) * RP}" width="{SX1 - SX0}" height="{RP}"/>' for k in range(n)) + "</g>")
-    # döşemeler ve iki duvar
-    for i in range(n + 1):
-        y = Y0 + i * RP
-        cls = "ink" if i in (0, n) else "ink h"
-        o.append(draw_path(cls, seg(SX0 - 3, y, SX1 + 3, y, 0.4, 0, 0.5), 0.1 + (n - i) * 0.06, 0.6))
-    o.append(draw_path("ink", seg(SX0, GROUND, SX0, Y0, 0.4, 2.2, 0.5), 0.2, 0.7))
-    o.append(draw_path("ink", seg(SX1, GROUND, SX1, Y0, 0.4, 2.2, 0.5), 0.25, 0.7))
-    # zemin çizgisi ve taraması
-    o.append(draw_path("ink", seg(SX0 - 46, GROUND, SX1 + 46, GROUND, 0.4, 0, 0.6), 0.05, 0.7))
-    hatch = "".join(f"M{f(x)} {GROUND + 3}l-7 8" for x in range(SX0 - 36, SX1 + 46, 14))
-    o.append(f'<path class="hatch fade" d="{hatch}" style="--d:.5s"/>')
-    # kat adları
-    o.append('<g class="fade" style="--d:.4s">' + "".join(
-        text(LBL_X, yc(k) + 4.5, FLOORS[k][0], "lb", FLOORS[k][1], ' text-anchor="end"') for k in range(n)) + "</g>")
-    # durumun adı
-    o.append(dyn(*[swap(0, s, text(SX0, Y0 - 26, tr, "st", en)) for s, (tr, en) in enumerate(STATES)]))
-    o.append("</g>")
+# ------------------------------------------------------------------ parçalar
+def head(L):
+    """Üst satır: halka mevcut, nokta o an oynayan senaryo; sağda ölçeğin birimi."""
+    ring_x, cur_x, dot_x, name_x, unit_x = L["hx"]
+    y = L["head"]
+    o = [f'<g class="fade" style="--d:.5s"><circle class="ring" cx="{ring_x}" cy="{f(y - 5)}" r="{L["ring"]}"/>'
+         + text(cur_x, y, STATES[0][0], "lg", STATES[0][1])
+         + text(unit_x, y, "DA₁₅₀ %", "ax", None, ' text-anchor="end"') + "</g>"]
+    names = []
+    for s in range(1, len(STATES)):
+        body = text(name_x, y, STATES[s][0], "st", STATES[s][1])
+        shown = f'<g class="{M.cls("show", T_S[s - 1] + 0.1, 0.3)}">{body}</g>'
+        names.append(shown if s == len(STATES) - 1 else f'<g class="{M.cls("hide", T_S[s], 0.2)}">{shown}</g>')
+    o.append(dyn(f'<circle class="dot {M.cls("show", T_S[0] + 0.1, 0.3)}" cx="{dot_x}" cy="{f(y - 5)}" r="{L["dot"]}"/>', *names))
     return o
 
 
-# ------------------------------------------------------------------ sağ panel: değerler
-def plot():
-    o = ['<g class="p2">']
-    n = len(FLOORS)
-    top, bottom = Y0 - 8, MEAN_Y + 16
-    # eksen
-    grid = "".join(f"M{f(gx(v))} {top}V{bottom}" for v in range(LO, HI + 1, 10))
-    o.append(f'<path class="grid fade" d="{grid}" style="--d:.5s"/>')
-    o.append('<g class="fade" style="--d:.5s">' + "".join(
-        text(gx(v), Y0 - 18, str(v), "ax", None, ' text-anchor="middle"') for v in range(LO, HI + 1, 10))
-        + text(VAL_X, 28.5, "DA₁₅₀ %", "ax") + "</g>")
-    # gösterge: halka mevcut, nokta senaryo
-    o.append(f'<g class="fade" style="--d:.6s"><circle class="ring" cx="{PLOT0 + 6}" cy="24" r="5.5"/>'
-             + text(PLOT0 + 18, 28.5, "mevcut", "lg", "current")
-             + f'<circle class="dot" cx="{PLOT0 + 100}" cy="24" r="5"/>' + text(PLOT0 + 112, 28.5, "senaryo", "lg", "scenario") + "</g>")
-    # ortalama satırını katlardan ayıran çizgi
-    o.append(f'<path class="sep fade" d="M{PLOT0 - 74} {GROUND + 14}H{VAL_X + 44}" style="--d:.5s"/>')
-    for k, (tr, en, *vals) in enumerate(ROWS):
-        y = yc(k)
-        mean = k == n
-        x0 = gx(vals[0])
-        if mean:
-            o.append('<g class="fade" style="--d:.5s">' + text(PLOT0 - 14, y + 4.5, tr, "lb b", en, ' text-anchor="end"') + "</g>")
-        else:
-            # geniş ekranda şemadaki kattan satıra kılavuz; dar ekranda kat adı
-            o.append(f'<path class="guide fade" d="M{P1X + SX1 - P2X + 8} {f(y)}H{PLOT0 - 8}" style="--d:.6s"/>')
-            o.append('<g class="fl2 fade" style="--d:.5s">' + text(PLOT0 - 14, y + 4.5, tr, "lb", en, ' text-anchor="end"') + "</g>")
-        o.append(f'<path class="row fade" d="M{PLOT0} {f(y)}H{PLOT1}" style="--d:.5s"/>')
-        parts = [f'<rect class="cn c{k}" x="{f(x0)}" y="{f(y - 2)}" width="100" height="4"/>',
-                 f'<circle class="ring {M.cls("pop", T_M + k * 0.1, 0.3)}" cx="{f(x0)}" cy="{f(y)}" r="5.5"/>',
-                 f'<circle class="dot d{k}" cx="{f(x0)}" cy="{f(y)}" r="5"/>']
-        for s, v in enumerate(vals):
-            cls = "v0" if s == 0 else "v1"
-            parts.append(swap(k, s, text(VAL_X, y + 5, num(v), cls + (" b" if mean else ""), num(v, True))))
-        o.append(dyn(*parts))
+def axis(L):
+    top = L["y0"] - 8
+    bottom = yc(L, N) + 14 if L["mean"] else ground(L) + 2
+    grid = "".join(f"M{f(gx(L, v))} {f(top)}V{f(bottom)}" for v in range(LO, HI + 1, 10))
+    return [f'<path class="grid fade" d="{grid}" style="--d:.4s"/>',
+            '<g class="fade" style="--d:.4s">' + "".join(
+                text(gx(L, v), L["tick"], str(v), "ax", None, ' text-anchor="middle"') for v in range(LO, HI + 1, 10)) + "</g>"]
+
+
+def strip(L):
+    """Dar blok şeması: altı kat, iki duvar, zemin çizgisi ve taraması."""
+    x0, x1 = L["strip"]
+    y0, g = L["y0"], ground(L)
+    o = []
+    for i in range(N + 1):
+        y = y0 + i * L["rp"]
+        cls = "ink" if i in (0, N) else "ink h"
+        o.append(draw_path(cls, seg(x0 - 3, y, x1 + 3, y, 0.4, 0, 0.5), 0.1 + (N - i) * 0.05, 0.5))
+    o.append(draw_path("ink", seg(x0, g, x0, y0, 0.4, 2.2, 0.5), 0.15, 0.6))
+    o.append(draw_path("ink", seg(x1, g, x1, y0, 0.4, 2.2, 0.5), 0.2, 0.6))
+    o.append(draw_path("ink", seg(x0 - 30, g, x1 + 30, g, 0.4, 0, 0.6), 0.05, 0.6))
+    hatch = "".join(f"M{f(x)} {g + 3}l-7 8" for x in range(x0 - 20, x1 + 32, 14))
+    o.append(f'<path class="hatch fade" d="{hatch}" style="--d:.4s"/>')
+    return o
+
+
+def row(L, k):
+    key = L["key"]
+    tr, en, m, *scen = rows(L)[k]
+    y, x0, u = yc(L, k), gx(L, m), unit(L)
+    mean = k == N
+    tl, th = L["tri"]
+    o = []
+    # kat adı ve satırın çizgisi
+    o.append('<g class="fade" style="--d:.4s">' + text(L["lbl"], y + 5, tr, "lb b" if mean else "lb", en, ' text-anchor="end"') + "</g>")
+    track0 = L["strip"][1] + 8 if L["strip"] and not mean else L["p0"] - 10
+    o.append(f'<path class="row fade" d="M{f(track0)} {f(y)}H{L["p1"]}" style="--d:.4s"/>')
+    parts = []
+    # gerileyen durumlar: halkadan oka kesik çizgi (durağan; işaret kayarken belirir)
+    for s, v in enumerate(scen):
+        if v < m:
+            a, b = x0 - L["ring"], x0 + (v - m) * u + tl
+            if a - b >= 2:
+                parts.append(f'<path class="ls s{k}{s}" d="M{f(a)} {f(y)}H{f(b)}"/>')
+    # ilerleyen durumlar: halkadan noktaya dolu çizgi (halkanın solunda kırpılır)
+    parts.append(f'<g clip-path="url(#{NS}-{key}{k})"><rect class="gl gc{key}{k}" x="{f(x0)}" y="{f(y - L["bar"] / 2)}" width="100" height="{L["bar"]}"/></g>')
+    parts.append(f'<circle class="ring {M.cls("pop", T_M + k * 0.08, 0.3)}" cx="{f(x0)}" cy="{f(y)}" r="{L["ring"]}"/>')
+    marks = f'<circle class="dot g{k}" cx="{f(x0)}" cy="{f(y)}" r="{L["dot"]}"/>'
+    if any(v < m for v in scen):
+        marks += f'<path class="tri l{k}" d="M{f(x0)} {f(y)}l{tl} {-th}v{2 * th}Z"/>'
+    parts.append(f'<g class="mk{key}{k}">{marks}</g>')
+    # değerler (yalnız geniş ekranda)
+    if L["val"]:
+        for s, v in enumerate((m, *scen)):
+            cls = "v0" if s == 0 else ("vl" if v < m else "v1")
+            parts.append(swap(k, s, text(L["val"], y + 5, num(v), cls + (" b" if mean else ""), num(v, True))))
+    o.append(dyn(*parts))
+    return o
+
+
+def chart(L):
+    o = [f'<g class="{L["cls"]}">']
+    clips = "".join(f'<clipPath id="{NS}-{L["key"]}{k}"><rect x="{f(gx(L, r[2]))}" y="{f(yc(L, k) - 6)}" '
+                    f'width="{f(L["p1"] - gx(L, r[2]) + 12)}" height="12"/></clipPath>' for k, r in enumerate(rows(L)))
+    o.append(f"<defs>{clips}</defs>")
+    o += axis(L)
+    if L["strip"]:
+        o += strip(L)
+    if L["mean"]:                                    # ortalama satırını katlardan ayıran çizgi
+        o.append(f'<path class="sep fade" d="M{L["lbl"] - 84} {ground(L) + 19}H{L["val"] + 52}" style="--d:.4s"/>')
+    for k in range(len(rows(L))):
+        o += row(L, k)
+    o += head(L)
     o.append("</g>")
     return o
 
 
 # ------------------------------------------------------------------ stil
-def kf(name, *rows):
-    return f"@keyframes {NS}-{name}{{{''.join(rows)}}}"
+def kf(name, *rws):
+    return f"@keyframes {NS}-{name}{{{''.join(rws)}}}"
 
 
 def steps(k, values, fmt, rest):
     """Üç senaryoda sırayla alınan değerler için keyframes satırları (başta ve sıfırlamada `rest`)."""
-    rows = [f"0%,{p(T_S[0] + k * LAG)}%{{{rest};animation-timing-function:{EASE}}}"]
+    rws = [f"0%,{p(T_S[0] + k * LAG)}%{{{rest};animation-timing-function:{EASE}}}"]
     for s, v in enumerate(values):
         t1 = T_S[s] + k * LAG + D_S[s]
         hold = p(T_S[s + 1] + k * LAG) if s + 1 < len(values) else R0
         ease = f";animation-timing-function:{EASE}" if s + 1 < len(values) else ""
-        rows.append(f"{p(t1)}%,{hold}%{{{fmt(v)}{ease}}}")
-    rows.append(f"{R1}%,100%{{{rest}}}")
-    return rows
+        rws.append(f"{p(t1)}%,{hold}%{{{fmt(v)}{ease}}}")
+    rws.append(f"{R1}%,100%{{{rest}}}")
+    return rws
+
+
+def flags(k, on, dur=0.25):
+    """Durum durum görünürlük: on[s] doğruysa s. senaryoda görünür; geçiş durumun başında olur."""
+    rws = [f"0%,{p(T_S[0] + k * LAG)}%{{opacity:0}}"]
+    for s, flag in enumerate(on):
+        hold = p(T_S[s + 1] + k * LAG) if s + 1 < len(on) else R0
+        rws.append(f"{p(T_S[s] + k * LAG + dur)}%,{hold}%{{opacity:{int(flag)}}}")
+    rws.append(f"{R1}%,100%{{opacity:0}}")
+    return rws
+
+
+def shared_css():
+    """İki sürümde ortak olan görünürlük kuralları (zamana bağlı, ölçüye değil)."""
+    loop = "var(--T) linear var(--d0) infinite backwards"
+    rules, keys = [], []
+    for k, (_tr, _en, m, *scen) in enumerate(FLOORS + [MEAN]):
+        loss = [v < m for v in scen]
+        gain = [not x for x in loss]
+        keys.append(kf(f"g{k}", *flags(k, gain)))
+        rules.append(f".{NS} .g{k}{{opacity:{int(gain[-1])};animation:{NS}-g{k} {loop}}}")
+        if any(loss):
+            keys.append(kf(f"l{k}", *flags(k, loss)))
+            rules.append(f".{NS} .l{k}{{opacity:{int(loss[-1])};animation:{NS}-l{k} {loop}}}")
+        for s, lost in enumerate(loss):
+            if not lost:
+                continue
+            t0 = T_S[s] + k * LAG
+            last = s + 1 == len(loss)
+            out = R0 if last else p(T_S[s + 1] + k * LAG)
+            end = f"{R1}%,100%{{opacity:0}}" if last else f"{p(T_S[s + 1] + k * LAG + 0.2)}%,100%{{opacity:0}}"
+            keys.append(kf(f"s{k}{s}", f"0%,{p(t0 + 0.1)}%{{opacity:0}}", f"{p(t0 + D_S[s])}%,{out}%{{opacity:1}}", end))
+            rules.append(f".{NS} .s{k}{s}{{opacity:{int(last)};animation:{NS}-s{k}{s} {loop}}}")
+    return rules, keys
+
+
+def layout_css(L):
+    """Sürüme özgü kurallar: işaretin ve dolu çizginin yolu (puanın boyu sürümden sürüme değişir)."""
+    loop = "var(--T) linear var(--d0) infinite backwards"
+    key, u = L["key"], unit(L)
+    rules, keys = [], []
+    for k, (_tr, _en, m, *scen) in enumerate(rows(L)):
+        dx = [(v - m) * u for v in scen]
+        keys.append(kf(f"mk{key}{k}", *steps(k, dx, lambda d: f"transform:translateX({pc(d)}px)", "transform:translateX(0px)")))
+        rules.append(f".{NS} .mk{key}{k}{{transform:translateX({pc(dx[-1])}px);animation:{NS}-mk{key}{k} {loop}}}")
+        keys.append(kf(f"gc{key}{k}", *steps(k, dx, lambda d: f"transform:scaleX({pc(d / 100)})", "transform:scaleX(0)")))
+        rules.append(f".{NS} .gc{key}{k}{{transform-origin:{pc(gx(L, m))}px 0;transform:scaleX({pc(dx[-1] / 100)});animation:{NS}-gc{key}{k} {loop}}}")
+    return rules, keys
+
+
+def fonts(sizes):
+    return "".join(f".{NS} .{c}{{font-size:{pc(s)}px}}" for c, s in sizes.items()) + (
+        f".{NS} .vl{{font-size:{pc(sizes['v1'])}px}}" if "v1" in sizes else "")
 
 
 def css():
     loop = "var(--T) linear var(--d0) infinite backwards"
-    rules, keys = [], []
-    for k, (_tr, _en, m, *scen) in enumerate(ROWS):
-        dx = [(v - m) * UNIT for v in scen]
-        # nokta: mevcut durumda görünmez, ilk senaryoda halkadan çıkar
-        t_on = p(T_S[0] + k * LAG)
-        dot = steps(k, dx, lambda d: f"transform:translateX({pc(d)}px);opacity:1", "transform:translateX(0px);opacity:0")
-        dot.insert(1, f"{pc(float(t_on) + 0.05)}%{{transform:translateX(0px);opacity:1;animation-timing-function:{EASE}}}")
-        keys.append(kf(f"d{k}", *dot))
-        rules.append(f".{NS} .d{k}{{transform:translateX({pc(dx[-1])}px);animation:{NS}-d{k} {loop}}}")
-        keys.append(kf(f"c{k}", *steps(k, dx, lambda d: f"transform:scaleX({pc(d / 100)})", "transform:scaleX(0)")))
-        rules.append(f".{NS} .c{k}{{transform-origin:{pc(gx(m))}px 0;transform:scaleX({pc(dx[-1] / 100)});animation:{NS}-c{k} {loop}}}")
-        if k < len(FLOORS):
-            keys.append(kf(f"t{k}", *steps(k, scen, lambda v: f"fill-opacity:{pc(tint(v))}", f"fill-opacity:{pc(tint(m))}")))
-            rules.append(f".{NS} .t{k}{{fill-opacity:{pc(tint(scen[-1]))};animation:{NS}-t{k} {loop}}}")
+    rules, keys = shared_css()
+    for L in (WIDE, NARROW):
+        r, k = layout_css(L)
+        rules += r
+        keys += k
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
-.{NS} .p1{{transform:translate({P1X}px,0)}}
-.{NS} .p2{{transform:translate({P2X}px,0)}}
-.{NS} .lit{{fill:var(--hot)}}
+.{NS} .narrow{{display:none}}
 .{NS} .hatch{{fill:none;stroke:var(--ink3);stroke-width:1;stroke-linecap:round}}
 .{NS} .grid{{fill:none;stroke:var(--ink3);stroke-width:1;stroke-dasharray:1.5 5;stroke-linecap:round;opacity:.7}}
 .{NS} .row{{fill:none;stroke:var(--ink3);stroke-width:1;opacity:.45}}
-.{NS} .guide{{fill:none;stroke:var(--ink3);stroke-width:1;stroke-dasharray:1.5 5;stroke-linecap:round}}
 .{NS} .sep{{fill:none;stroke:var(--ink3);stroke-width:1}}
 .{NS} .ring{{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}}
 .{NS} .dot{{fill:var(--hot)}}
-.{NS} .cn{{fill:var(--hot)}}
-.{NS} .fl2{{display:none}}
-.{NS} .lb{{font-size:14px;fill:var(--ink3)}}
-.{NS} .ax{{font-size:12.5px;fill:var(--ink3)}}
-.{NS} .lg{{font-size:13px;fill:var(--ink3)}}
-.{NS} .st{{font-size:16px;font-weight:600;fill:var(--ink)}}
-.{NS} .v0{{font-size:15px;fill:var(--ink)}}
-.{NS} .v1{{font-size:15.5px;font-weight:600;fill:var(--hot)}}
+.{NS} .gl{{fill:var(--hot)}}
+.{NS} .tri{{fill:var(--ink)}}
+.{NS} .ls{{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-dasharray:4 3}}
+.{NS} .lb{{fill:var(--ink3)}}
+.{NS} .ax{{fill:var(--ink3)}}
+.{NS} .lg{{fill:var(--ink)}}
+.{NS} .st{{font-weight:600;fill:var(--hot)}}
+.{NS} .v0{{fill:var(--ink)}}
+.{NS} .v1{{font-weight:600;fill:var(--hot)}}
+.{NS} .vl{{font-weight:600;fill:var(--ink)}}
 .{NS} .b{{font-weight:600;fill:var(--ink)}}
 .{NS} .v1.b{{fill:var(--hot)}}
+{fonts(FONTS)}
 {"".join(rules)}
 {M.base_css()}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
 @keyframes {NS}-dip{{0%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}{p(T_UP1)}%,100%{{opacity:1}}}}
 {chr(10).join(keys)}
 {M.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .lb{{font-size:16.5px}}.{NS} .ax,.{NS} .lg{{font-size:15px}}.{NS} .st{{font-size:18.5px}}.{NS} .v0,.{NS} .v1{{font-size:17.5px}}}}
-@media (max-width:768px){{.{NS} .root{{transform:scale(2)}}.{NS} .p1{{transform:translate({M_P1X}px,0)}}.{NS} .p2{{transform:translate({M_P2X}px,{M_P2Y}px)}}.{NS} .fl2{{display:inline}}.{NS} .guide{{display:none}}{kit.base_css_mobile(NS)}.{NS} .hatch{{stroke-width:1.4}}.{NS} .ring{{stroke-width:2.2}}.{NS} .lb{{font-size:16px}}.{NS} .ax,.{NS} .lg{{font-size:14.5px}}.{NS} .st{{font-size:18px}}.{NS} .v0,.{NS} .v1{{font-size:17.5px}}}}
+@media (min-width:769px) and (max-width:1100px){{{fonts(FONTS_T1)}}}
+@media (min-width:769px) and (max-width:900px){{{fonts(FONTS_T2)}}}
+@media (max-width:768px){{.{NS} .root{{transform:scale({M_SCALE})}}.{NS} .wide{{display:none}}.{NS} .narrow{{display:inline}}.{NS} .ring{{stroke-width:2.2}}.{NS} .ls{{stroke-width:2.2;stroke-dasharray:5 3.5}}.{NS} .grid{{stroke-width:1.2}}{kit.phone_fonts(NS, FONTS_M, W, M_SCALE)}}}
 """.strip()
 
 
 # ------------------------------------------------------------------ çizim
 def build():
-    body = stack() + plot()
+    body = chart(WIDE) + chart(NARROW)
     # stil en son yazılır: hareket sınıfları gövde üretilirken kaydedilir
     return "\n".join([kit.svg_open(NS, W, H, "xMidYMin meet"), f"<style>{css()}</style>", '<g class="root">'] + body + ["</g></svg>"])
 
@@ -252,8 +339,8 @@ def page_table():
     with open(os.path.join(here, "..", "yazilim", "optimizasyon", "toplukonut.html"), encoding="utf-8") as fh:
         body = re.search(r"<tbody>(.*?)</tbody>", fh.read(), re.S).group(1)
     out = {}
-    for row in re.findall(r"<tr>(.*?)</tr>", body, re.S):
-        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+    for rw in re.findall(r"<tr>(.*?)</tr>", body, re.S):
+        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", rw, re.S)]
         cur, rot, move, both = (float(c.lstrip("%").replace(",", ".")) for c in cells[1:])      # sayfadaki sütun sırası
         out[cells[0].lower()] = (cur, move, rot, both)
     return out
@@ -261,18 +348,38 @@ def page_table():
 
 def check():
     table = page_table()
-    assert len(table) == len(ROWS)
-    for tr, _en, *vals in ROWS:                                       # çizilen her değer sayfadaki tabloda
+    assert len(table) == N + 1
+    for tr, _en, *vals in FLOORS + [MEAN]:                            # çizilen her değer sayfadaki tabloda
         assert table[tr.lower()] == tuple(float(v) for v in vals), tr
-    for _tr, _en, *vals in ROWS:
         assert all(LO < v < HI for v in vals)
-    assert yc(0) == GROUND - RP / 2 and yc(len(FLOORS) - 1) == Y0 + RP / 2
-    assert P1X + SX1 + 46 < P2X + PLOT0 - 60 and P2X + VAL_X + 60 < W
-    assert M_P2X + VAL_X + 60 < W / 2 and M_P1X + SX1 + 46 < W / 2      # dar ekranda iki panel de sığar
-    assert T_M + 1.5 < T_S[0] and all(T_S[i] + D_S[i] + 1 < T_S[i + 1] for i in range(2)) and T_S[2] + D_S[2] + 2 < T_DIP0
+    # alt yazının dediği: taşıma zemin ve 1. katı, döndürme zemin ve 5. katı geriletir; ikisi birlikte hiçbirini
+    lost = [[tr for tr, _en, m, *scen in FLOORS if scen[s] < m] for s in range(3)]
+    assert lost == [["Zemin", "1. kat"], ["Zemin", "5. kat"], []], lost
+    assert all(v > MEAN[2] for v in MEAN[3:])                         # ortalama üç senaryoda da artar
+    gains = [scen[2] - m for _tr, _en, m, *scen in FLOORS]            # ikisi birlikte: en büyük artış alt katlarda
+    assert gains == sorted(gains, reverse=True), gains
+    # geniş ekran: adlar, şema, eksen ve değerler yan yana sığar
+    L = WIDE
+    longest = max(len(s) for r in FLOORS + [MEAN] for s in r[:2])
+    assert L["lbl"] - longest * CH * FONTS_T2["lb"] > 20 and L["lbl"] + 10 < L["strip"][0]
+    assert L["strip"][1] + 40 < L["p0"] and L["p1"] + 12 < L["val"] and L["val"] + 4 * CH * FONTS_T2["v1"] < W - 60
+    assert yc(L, 0) == ground(L) - L["rp"] / 2 and yc(L, N) + 12 < H
+    assert L["hx"][1] + 7 * CH * FONTS_T2["lg"] + L["dot"] + 6 < L["hx"][2]        # "mevcut" ile senaryo noktası çakışmaz
+    # dar ekran: sığar, çerçeve 440 px'i geçmez
+    L = NARROW
+    assert L["lbl"] - 7 * CH * FONTS_M["lb"] > 4 and L["lbl"] + 10 < L["p0"] and L["p1"] + 2 * CH * FONTS_M["ax"] / 2 < W / M_SCALE - 4
+    assert L["hx"][3] + max(len(s) for st in STATES[1:] for s in st) * CH * FONTS_M["st"] + 12 < L["hx"][4] - 7 * CH * FONTS_M["ax"]
+    assert L["hx"][1] + 7 * CH * FONTS_M["lg"] + L["dot"] + 4 < L["hx"][2]
+    kit.phone_frame(W, M_H)
+    # ara genişliklerde de yazı 11 px'in altına inmez (çerçeve: görünümün %85'i)
+    for sizes, view in ((FONTS, 1101), (FONTS_T1, 901), (FONTS_T2, 769)):
+        assert min(sizes.values()) * 0.85 * view / W >= 11, (sizes, view)
+    assert T_M + 1.5 < T_S[0] and all(T_S[i] + D_S[i] + 1.5 < T_S[i + 1] for i in range(2)) and T_S[2] + D_S[2] + 2.5 < T_DIP0
+    assert T_UP1 < T and 12 <= T <= 18
 
 
 if __name__ == "__main__":
     check()
     here = os.path.dirname(os.path.abspath(__file__))
     kit.write(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "toplukonut-floors.svg"), build())
+    print(f"--ar: {W} / {H}; --ar-m: {W} / {M_H}  (telefonda {kit.phone_frame(W, M_H):.0f} px)")

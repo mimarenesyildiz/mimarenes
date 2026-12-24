@@ -107,7 +107,7 @@
 
       <!-- HEADER ANIMATION -->
       <figure class="motion motion--header" data-motion="/motion/mukarnas-header.svg" role="img"
-        aria-label="The muqarnas at the dome transition of the bath: light from the oculi in the dome strikes the cells and a speaker's voice scatters on them. Four variables are searched within their ranges; acoustic optimization lifts C50 from 1.337 dB to 1.499 dB, and in daylight optimization the cells get shorter while DA rises from 21.81 to 35.04 percent.">
+        aria-label="The dome transition of the bath is drawn in two states. First a plain transition surface: rays from the oculi in the dome reflect off it in one direction, and a speaker's voice returns as a single echo. Then the surface fills with muqarnas cells: the same rays disperse in the cells, and the sound scatters in different directions as small waves.">
         <div class="motion-frame"></div>
       </figure>
       <script src="/js/motion.js"></script>
@@ -319,6 +319,12 @@
         <h2>Optimization with Genetic Algorithms</h2>
         <p>The parametric model was optimized with the multi-objective Octopus and the single-objective Galapagos solvers. Daylight-focused optimization raised the DA value from 21.81% to 35.04%, while acoustic optimization lifted the C50 value from 1.337 dB to 1.499 dB. Cell height was observed to be the most influential parameter.</p>
       </div>
+
+      <figure class="motion motion--block" data-motion="/motion/mukarnas-search.svg" role="img"
+        aria-label="A muqarnas drawn in elevation and section. Four variables move in turn: Cell Height from 25 cm to 21 and 29 cm, Cell Count from 8 to 7 and 9, Cell Projection from 7 cm to 5 and 8 cm, Cell Detail from 2 cm to 1 and 3 cm, each returning to its original. Then two separate searches try candidate shapes: the daylight-focused search raises DA from 21.81% to 35.04%, and the acoustic search lifts C50 from 1.337 dB to 1.499 dB.">
+        <div class="motion-frame" style="--ar: 1200 / 480; --ar-m: 1200 / 1266;"></div>
+        <figcaption>Four variables move in turn; then two separate searches try candidate shapes. The daylight-focused search raises DA, the acoustic search raises C50. Cell height is the most influential variable.</figcaption>
+      </figure>
 
       <div class="img-medium center reveal">
         <picture>

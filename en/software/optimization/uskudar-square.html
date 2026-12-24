@@ -107,7 +107,7 @@
 
       <!-- HEADER ANIMATION -->
       <figure class="motion motion--header" data-motion="/motion/uskudar-header.svg" role="img"
-        aria-label="On the map of Üsküdar Square, sightlines are drawn from the metro exits to the key points. As trees are planted up to 224 the lines get blocked; the optimization settles on 45 trees and a visibility score of 221.">
+        aria-label="On the map of Üsküdar Square, sightlines are drawn from the metro exits to the key points and the visibility gauge fills. As trees are planted up to 224 the lines get blocked: the visibility gauge falls while the shade gauge rises. The optimization settles on 45 trees: visibility climbs back to 221 and the shade shrinks but does not drop to zero.">
         <div class="motion-frame"></div>
       </figure>
       <script src="/js/motion.js"></script>
@@ -286,6 +286,12 @@
         </div>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/uskudar-layers.svg" role="img"
+        aria-label="The same plan of the square stacks up as three layers. On the bottom layer sightlines are drawn from the metro exits to the key points; a tree in the way blocks the line: visibility. The sun layer lands on top: as the sun crosses the sky the tree shadows swing round. The wind layer lands on top of that: wind flows across the square. Sun and wind together give thermal comfort (UTCI). The same tree is ringed on all three layers; visibility and thermal comfort feed the optimization.">
+        <div class="motion-frame" style="--ar: 1200 / 452; --ar-m: 1200 / 1296;"></div>
+        <figcaption>The sightline, sun and wind analyses stack onto the same plan of the square, layer by layer. The ringed tree is the same in all three: it blocks a sightline and casts shade.</figcaption>
+      </figure>
+
 
       <!-- ==================== OPTIMIZATION PARAMETERS ==================== -->
       <div class="data-table-wrap reveal">
@@ -423,9 +429,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/uskudar-steps.svg" role="img"
-        aria-label="Five Galapagos runs play in turn. The first two find the maximum and minimum of visibility: 244 and 74. The third and fourth find the maximum and minimum of thermal comfort: 47,042,226 and 45,877,169. In the fifth run the two ranges are combined and the highest fitness comes to 8,058: a visibility score of 221, 45 trees and a size multiplier of 0.5.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>First the maximum and minimum of each objective are found separately; in the last step the two ranges are combined in search of a balanced solution.</figcaption>
+        aria-label="Five Galapagos runs play in turn on two range bars. The first two find the maximum and minimum of visibility: 244 and 74, a range of 170. The third and fourth find the maximum and minimum of thermal comfort: 47,042,226 and 45,877,169, a range of 1,165,057. In the fifth run the two ranges come together on the lower axis and the highest fitness, 8,058, is found.">
+        <div class="motion-frame" style="--ar: 1200 / 336; --ar-m: 1200 / 860;"></div>
+        <figcaption>Four runs find the two ends of each objective; in the fifth the two ranges are combined and the highest fitness is sought.</figcaption>
       </figure>
 
 

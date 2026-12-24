@@ -1,29 +1,33 @@
 # -*- coding: utf-8 -*-
 """Günışığı ve Akustik Performansına Mukarnasın Etkisi başlık animasyonunun üreteci.
 
-Ortada, köşeden bakışla kubbe geçiş elemanı: kubbe kasnağı, altındaki niş dizisi
-ve kademe kademe daralan mukarnas hücreleri (sayfadaki parametrik model görseli).
-Soldan kubbedeki ışık gözlerinden gelen ışık, sağdan konuşan birinin sesi gelir.
+Tek fikir: mukarnas ışığa ve sese ne yapar. Köşeden bakışla kubbe geçişi çizilir:
+kubbe kasnağı, altındaki niş dizisi ve köşedeki üçgen geçiş yüzeyi (sayfadaki
+parametrik model görseli). Soldan kubbedeki ışık gözlerinden ışık, sağ alttan
+konuşan birinin sesi gelir.
 
-  1. Orijinal mukarnas: ışık hücrelere çarpar, ses hücrelerde saçılır.
-  2. Arama: dört değişken aralığında gezer; hücre yüksekliği ve hücre sayısı
-     sayfadaki varyasyon görselindeki değerlerden geçer (21 / 29 cm, 7 / 9).
-  3. Akustik hedefli optimizasyonun sonucu yazılır: C50 1.337 -> 1.499 dB.
-  4. Günışığı hedefli optimizasyon: hücreler kısalır, ışık mekâna doğrudan
-     ulaşır: DA %21.81 -> %35.04.
+  1. Düz geçiş yüzeyi: ışık toplu hâlde aşağı yansır, ses tek bir yankı olarak döner.
+  2. Yüzeye mukarnas hücreleri alttan üste, kademe kademe dizilir (orijinal: 8 hücre).
+  3. Aynı ışık, aynı ses: ışık hücrelerde dağılır ve zayıflar, ses hücrelerden ayrı
+     yönlere saçılır. Hareketsiz hâl bu son karedir.
 
-Sayılar sayfadakilerdir: değişken aralıkları ve orijinal değerler, DA, C50.
-Çubuklar sıfırdan başlar ve değerlerle orantılıdır.
+Yazı ve sayı yoktur. Değişkenler, arama ve iki ayrı optimizasyonun sonuçları sayfa içi
+animasyondadır (mukarnas-search.py); o üreteç hücre geometrisini buradan okur.
 
-Sayfada yazmayan, kaynağı başka olanlar:
-  - Günışığı optimizasyonunda hücrelerin kısaldığı, projenin yayımlanmış
-    makalesinden (METU JFA 41/2) alındı: günışığını artıran testte a = 14 cm,
-    b = 7 çıkmış. Son karedeki mukarnas bu oranla çizilir; değer yazılmaz.
-    Sayfadaki %35.04'ü veren çözümün değişken değerleri bilinmiyor.
-  - Akustik optimumun geometrisi bilinmiyor; bu yüzden akustik sonuç yazılırken
-    mukarnasın biçimi değişmez.
-  - Işık ve ses çizgileri şemadır: ışık 45 derece gelir, ses kaynağından
-    yayılan yaylar mukarnas yüzüne yönelir.
+Dayanak:
+  - Sayfa: "Günışığı simülasyonları ... mukarnasların iç mekana giren ışığı azalttığını,
+    akustik simülasyonları ... konuşma anlaşılabilirliğini (C50) artırdığını gösterdi.
+    Mukarnasların girintili-çıkıntılı formu, sesin daha homojen dağılmasına katkıda
+    bulunuyor."
+  - Karşılaştırmanın mukarnaslı ve mukarnassız model arasında yapıldığı sayfada örtük,
+    sayfanın bağlandığı yayınlarda açıktır (METU JFA 41/2: "models with and without
+    muqarnas"). Düz yüzey o mukarnassız modeli temsil eder; biçimi şemadır.
+  - Ölçülen fark küçüktür; bu yüzden mukarnaslı karede her ışık çizgisi yine mekâna
+    çıkar, yalnız incelir ve yön değiştirir. Hiçbir ışın kesilmez.
+
+Şema olanlar: ışık 45 derece gelir; düz yüzeyde ışık ve ses ayna yasasıyla yansır
+(gelen açı = yansıyan açı, yankı yayları ses kaynağının aynadaki görüntüsünü merkez
+alır); mukarnasta çıkış yönleri temsilidir. Konuşan kişi ölçekli değildir.
 
 Kullanım:  python motion/mukarnas-header.py     -> motion/mukarnas-header.svg
 """
@@ -33,70 +37,78 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit                                           # noqa: E402
-from kit import f, pc, seg, draw_path, text, dyn     # noqa: E402
+from kit import f, pc, seg, draw_path, dyn           # noqa: E402
 
 kit.seed(2181)
 NS = "mmk"
 
-# ------------------------------------------------------------------ sayfadaki sayılar
-VARS = [("HY", 10, 50, 25, " cm"), ("HS", 7, 9, 8, ""), ("HC", 5, 8, 7, " cm"), ("HD", 1, 3, 2, " cm")]   # kod, en az, en çok, orijinal
-HY_VAR, HS_VAR = (21, 29), (7, 9)       # varyasyon görselindeki değerler
-DA = (21.81, 35.04)                     # günışığı otonomisi (%): orijinal, optimize
-C50 = (1.337, 1.499)                    # konuşma anlaşılabilirliği (dB): orijinal, optimize
-OPT_HY, OPT_HS = 14, 7                  # makaledeki günışığı testi; yalnızca son karenin oranı için
+# ------------------------------------------------------------------ sayfadaki değer
+N0 = 8                                  # Hücre Sayısı, orijinal
 
 # ------------------------------------------------------------------ yerleşim
 W, H = 1200, 420
 CX, TY, WT = 600, 96, 232               # mukarnas alanının ekseni, üst kotu, üst genişliği
-H0 = 32                                 # orijinal hücre yüksekliğinin (25 cm) çizimdeki boyu
+H0 = 32                                 # orijinal hücre yüksekliğinin çizimdeki boyu
+BOT = TY + N0 * H0                      # üçgenin alt ucu
 RX0, RX1, RYE, RYC = 90, 1110, -30, 170       # kubbe kasnağı: uçlar ve denetim noktası
 RING = (-15, 0, 21)                     # kasnağın üst ve alt çizgisi, niş dizisinin eşiği
-RAYS = [212, 244, 276, 308, 340]        # ışık çizgilerinin şeridin üst kenarındaki x'leri
-OCULI = [(408, 14), (462, 30), (528, 16), (600, 34), (672, 16), (738, 30), (792, 14)]     # kubbe yüzeyindeki ışık gözleri
-Y_TIP = 286                             # mekâna ulaşan ışığın ok ucu
-SRC = (1034, 216)                       # ses kaynağı (ağız)
-ARC_R = [60, 112, 164, 216, 268, 320]
-ARC_A = (168, 198)                      # yayların açıklığı (derece): mukarnasın sağ yüzüne
-BAR_L = 150                             # optimize değerin çubuk boyu
-BX_L, BX_R, BY = 300, 668, 304          # sonuç bloklarının sol kenarları ve üst satırı
-PX, PY, P_STEP, TRACK = 64, 152, 40, 150      # değişken paneli
+WALL = (286, 914)                       # duvarların üst çizgisinin uçları
+PHONE = (285, 915)                      # dar ekranda görünen aralık (xMidYMid slice, 3:2 çerçeve)
+CORNER = (858, 363)                     # dar ekranda sağ alt köşe: boş kalır
+
+# ışık
+RAY_DEG = 45.0                          # ışığın yatayla açısı
+RAY_ROWS = (0, 2, 4)                    # ışığın vardığı kademeler (sol kenar hücreleri)
+RAY_E = 20                              # ışığın hücreye girdiği yer: hücre üstünden aşağı (yan duvarın üstü)
+RAY_IN = 11                             # hücrenin içinde ilerlediği boy
+RAY_TOP = (12, 15, 10)                  # ışığın çıktığı ışık gözlerinin kotu
+SPEC_LEN = 112                          # düz yüzeyden yansıyan ışığın boyu
+FAN = ((108, 32), (142, 38), (176, 32))       # hücreden dağılan ışık: yön (derece), boy
+FAN_TURN = (-7, 0, 6)                   # her varış noktasında yelpazenin küçük dönüşü
+EYES = [(462, 30), (528, 16), (600, 34)]      # kubbedeki öteki ışık gözleri (sol yarı + eksen)
+
+# ses
+HEAD = (812, 362, 13)                   # konuşan kişinin başı
+MOUTH = (798.5, 366)
+WAVE_R = (30, 55, 80, 105, 130, 155)    # ağızdan yayılan yaylar
+WAVE_HALF = 10                          # yayların yarı açıklığı (derece)
+ECHO_ROWS = (1.9, 3.4)                  # sesin sağ yüzde değdiği, yankının ayrıldığı kademe aralığı
+AIM_ROW = sum(ECHO_ROWS) / 2            # yayların yöneldiği kademe: yankı aynı yerden ayrılır
+ECHO_STEP = (46, 72, 98, 124)           # yankı yaylarının yüzeyden uzaklığı
+RIP_ROWS = (0, 2, 4, 6)                 # sesin saçıldığı kademeler (sağ kenar hücreleri)
+RIP_DEG = (-44, -10, 22, 54)             # her birinin yöneldiği yön
+RIP_R = (8, 14.5, 21)
+RIP_HALF = 32
 
 # ------------------------------------------------------------------ zamanlama (sn)
-T = 17.8
-D0 = 2.0
-T_LIGHT, T_SOUND = 0.3, 1.7             # orijinalde ışık ve ses
-T_C0 = 3.4                              # arama başlar
-T_HY = (3.6, 4.3, 4.9, 5.9, 6.3, 6.9)   # 25 -> 21 (bekle) -> 29 (bekle) -> 25
-T_HS = (7.0, 7.7, 8.4)                  # 8 -> 7, 7 -> 9, 9 -> 8 geçişlerinin başı
-FADE = 0.3
-T_C1 = 8.8
-T_AC = 9.0                              # akustik sonuç
-T_DL = 10.9                             # günışığı sonucu: hücreler kısalır
-T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 16.0, 16.4, 16.5, 16.8, 17.2
+T = 13.2
+D0 = 1.5
+T_RAY, T_SPEC = 0.25, 0.95              # düz yüzey: ışık gelir, yansır
+T_WAVE, T_ECHO = 1.5, 2.35              # düz yüzey: ses gelir, yankı döner
+T_SWAP = 4.3                            # düz yüzey çekilir
+T_CELL, CELL_STEP, CELL_DUR = 4.5, 0.2, 0.4   # hücreler alttan üste dizilir
+T_RAY2, T_FAN = 6.4, 7.05               # mukarnas: ışık gelir, dağılır
+T_WAVE2, T_RIP = 7.5, 8.3               # mukarnas: ses gelir, saçılır
+STEP = 0.14
+T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 11.9, 12.3, 12.4, 12.6, 13.0
 
 A = kit.Moves(NS, T, T_RESET)
 p = A.p
-R0, R1 = p(T_RESET - 0.01), p(T_RESET)
 
 
-# ------------------------------------------------------------------ geometri
-def ring_y(x, off=0.0):
-    t = (x - RX0) / (RX1 - RX0)
-    return RYE + (RYC - RYE) * 2 * t * (1 - t) + off
-
-
-def tiers(n, h):
+# ------------------------------------------------------------------ ortak geometri (mukarnas-search.py de kullanır)
+def tiers(n, h, cx=CX, ty=TY, wt=WT):
     """n hücreli üst sıradan tek hücreye inen kademeler: (sol, genişlik, üst, yükseklik)."""
-    w = WT / n
-    return [[(CX - (n - k) * w / 2 + j * w, w, TY + k * h, h) for j in range(n - k)] for k in range(n)]
+    w = wt / n
+    return [[(cx - (n - k) * w / 2 + j * w, w, ty + k * h, h) for j in range(n - k)] for k in range(n)]
 
 
 def arch(x0, w, yt, h, inset=0.0):
-    """Sivri kemerli hücrenin köşe ve denetim noktaları."""
-    drop = min(6.0, 0.2 * h) if inset else 0.0
+    """Sivri kemerli hücrenin köşe ve denetim noktaları; inset: iç oyuğun kenardan payı."""
+    drop = min(1.43 * inset, 0.2 * h)
     xa, xb, xc = x0 + inset, x0 + w - inset, x0 + w / 2
-    yb = yt + h - (2.5 if inset else 0)
-    ys = yt + 0.5 * h + (1.5 if inset else 0)
+    yb = yt + h - 0.6 * inset
+    ys = yt + 0.5 * h + 0.36 * inset
     return xa, xb, xc, yb, ys, yt + 0.16 * h + drop, yt + drop
 
 
@@ -107,9 +119,9 @@ def cell_d(c, inset=0.0, r=0.3):
     return d if inset else d + "Z"
 
 
-def cell_poly(c, steps=8):
-    """Hücre konturu, ışık çizgileriyle kesiştirmek için çokgen olarak."""
-    xa, xb, xc, yb, ys, yk, ya = arch(*c)
+def cell_poly(c, inset=0.0, steps=8):
+    """Hücre konturu çokgen olarak (kesişim ve içinde mi sınamaları için)."""
+    xa, xb, xc, yb, ys, yk, ya = arch(*c, inset)
     pts = [(xa, yb), (xa, ys)]
     for (ax, ay), kx, (bx, by) in (((xa, ys), xa, (xc, ya)), ((xc, ya), xb, (xb, ys))):    # sol ve sağ omuz
         for k in range(1, steps + 1):
@@ -119,29 +131,15 @@ def cell_poly(c, steps=8):
     return pts + [(xb, yb)]
 
 
-def first_hit(x0, cells):
-    """(x0, 0)'dan 45 derece inen ışığın hücrelere ilk değdiği nokta; değmiyorsa None."""
-    best = None
-    for c in cells:
-        pts = cell_poly(c)
-        for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
-            den = (x2 - x1) - (y2 - y1)                # ışık: x = x0 + s, y = s
-            if abs(den) < 1e-9:
-                continue
-            u = (x0 - x1 + y1) / den
-            if 0.0 <= u <= 1.0:
-                s = y1 + u * (y2 - y1)
-                if s > 0 and (best is None or s < best):
-                    best = s
-    return None if best is None else (x0 + best, best)
+def inside(pt, poly):
+    x, y = pt
+    hit = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
 
 
-G0 = [c for row in tiers(VARS[1][3], H0) for c in row]                       # orijinal: 8 hücre, 25 cm
-K_OPT = OPT_HY / VARS[0][3]                                                    # son karede kademe yüksekliği oranı
-G1 = [c for row in tiers(OPT_HS, H0 * K_OPT) for c in row]
-
-
-# ------------------------------------------------------------------ parçalar
 def arrow(x, y, dx, dy, size=6.5):
     """(x, y) ucunda, (dx, dy) yönünde küçük ok başı."""
     ln = math.hypot(dx, dy)
@@ -153,232 +151,309 @@ def arrow(x, y, dx, dy, size=6.5):
     return out
 
 
+# ------------------------------------------------------------------ bu çizimin geometrisi
+def unit(dx, dy):
+    ln = math.hypot(dx, dy)
+    return dx / ln, dy / ln
+
+
+def polar(c, r, deg):
+    return c[0] + r * math.cos(math.radians(deg)), c[1] + r * math.sin(math.radians(deg))
+
+
+def angle(a, b):
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def ring_y(x, off=0.0):
+    t = (x - RX0) / (RX1 - RX0)
+    return RYE + (RYC - RYE) * 2 * t * (1 - t) + off
+
+
+def edge_pt(side, row):
+    """Düz yüzeyin kenarında, üstten `row` kademe aşağıdaki nokta (side: -1 sol, +1 sağ)."""
+    return CX + side * (WT / 2) * (1 - row / N0), TY + row * H0
+
+
+DL, DR = unit(WT / 2, N0 * H0), unit(-WT / 2, N0 * H0)      # sol ve sağ kenarın doğrultusu (aşağı doğru)
+NL, NR = (-DL[1], DL[0]), (DR[1], -DR[0])                   # kenarların mekâna bakan normalleri
+
+
+def off_edge(pt, side):
+    """Noktanın düz yüzeyin kenarından mekâna doğru uzaklığı (eksi: yüzeyin içinde)."""
+    a, n = edge_pt(side, 0), (NL if side < 0 else NR)
+    return (pt[0] - a[0]) * n[0] + (pt[1] - a[1]) * n[1]
+
+
+def reflect(v, d):
+    """v yönünün d doğrultulu düz yüzeyden yansıması: gelen açı = yansıyan açı."""
+    k = 2 * (v[0] * d[0] + v[1] * d[1])
+    return k * d[0] - v[0], k * d[1] - v[1]
+
+
+def mirror(pt, side):
+    """Noktanın düz yüzeyin kenarına göre aynadaki görüntüsü."""
+    n, dist = (NL if side < 0 else NR), off_edge(pt, side)
+    return pt[0] - 2 * dist * n[0], pt[1] - 2 * dist * n[1]
+
+
+CELLS = tiers(N0, H0)
+V_IN = (math.cos(math.radians(RAY_DEG)), math.sin(math.radians(RAY_DEG)))
+V_SPEC = reflect(V_IN, DL)
+ENTRY = [(CELLS[k][0][0], TY + k * H0 + RAY_E) for k in RAY_ROWS]                                  # ışığın hücrenin yan duvarını geçtiği nokta
+LIT = [(ex - (ey - y0) / math.tan(math.radians(RAY_DEG)), y0) for (ex, ey), y0 in zip(ENTRY, RAY_TOP)]   # ışığın çıktığı gözler
+HITS = [(ex + V_IN[0] * RAY_IN, ey + V_IN[1] * RAY_IN) for ex, ey in ENTRY]                           # mukarnasta: hücrenin oyuğunda biter
+OCULI = LIT + EYES + [(W - x, y) for x, y in LIT + EYES if x < CX - 1]
+
+SRC_M = mirror(MOUTH, 1)                                    # ses kaynağının sağ yüzdeki görüntüsü
+AIM = edge_pt(1, AIM_ROW)
+A_IN = angle(MOUTH, AIM) % 360
+E_TOP, E_BOT = edge_pt(1, ECHO_ROWS[0]), edge_pt(1, ECHO_ROWS[1])
+A_E0, A_E1 = angle(SRC_M, E_TOP), angle(SRC_M, E_BOT)
+ECHO_R = [math.dist(SRC_M, E_TOP) + s for s in ECHO_STEP]
+RIPS = [((CELLS[k][-1][0] + CELLS[k][-1][1], TY + (k + 0.62) * H0), deg) for k, deg in zip(RIP_ROWS, RIP_DEG)]
+
+
+def arc_pts(c, r, a0, a1, n=12):
+    return [polar(c, r, a0 + (a1 - a0) * k / n) for k in range(n + 1)]
+
+
+def arc_d(c, r, a0, a1):
+    (x0, y0), (x1, y1) = polar(c, r, a0), polar(c, r, a1)
+    return f"M{f(x0)} {f(y0)}A{pc(r)} {pc(r)} 0 0 1 {f(x1)} {f(y1)}"
+
+
+def fan_tips(i):
+    return [polar(HITS[i], ln, deg + FAN_TURN[i]) for deg, ln in FAN]
+
+
+def ray_hit(o, v, poly):
+    """o'dan v yönünde giden ışının çokgene ilk değdiği uzaklık; değmiyorsa None."""
+    best = None
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        ex, ey = x2 - x1, y2 - y1
+        den = v[0] * ey - v[1] * ex
+        if abs(den) < 1e-9:
+            continue
+        s = ((x1 - o[0]) * ey - (y1 - o[1]) * ex) / den
+        u = ((x1 - o[0]) * v[1] - (y1 - o[1]) * v[0]) / den
+        if s > 1e-6 and 0.0 <= u <= 1.0 and (best is None or s < best):
+            best = s
+    return best
+
+
+TRI = [edge_pt(-1, 0), edge_pt(1, 0), (CX, BOT)]                                      # düz geçiş yüzeyi
+FLAT = [(o[0] + V_IN[0] * s, o[1] + V_IN[1] * s) for o in LIT for s in [ray_hit(o, V_IN, TRI)]]   # düz yüzeyde: aynı ışın kenara varır
+
+
+# ------------------------------------------------------------------ parçalar
 def dome():
     o = []
     for k, off in enumerate(RING):
         d = f"M{RX0} {f(RYE + off)}Q{CX} {f(RYC + off)} {RX1} {f(RYE + off)}"
-        o.append(draw_path("ink" + (" h" if k == 2 else ""), d, 0.1 + k * 0.12, 1.1))
+        o.append(draw_path("ink" + (" h" if k == 2 else ""), d, 0.1 + k * 0.1, 1.0))
     niches = ""
     for i in range(17):                                # kubbe altı mukarnasları: kasnağın altında niş dizisi
         xc = 250 + i * 43.75
         xl, xr = xc - 13.5, xc + 13.5
         niches += (f"M{f(xl)} {f(ring_y(xl, RING[2]))}L{f(xl)} {f(ring_y(xl) + 9)}"
                    f"Q{f(xc)} {f(ring_y(xc) - 2)} {f(xr)} {f(ring_y(xr) + 9)}L{f(xr)} {f(ring_y(xr, RING[2]))}")
-    o.append(f'<path class="fur fade" d="{niches}" style="--d:.7s"/>')
+    o.append(f'<path class="fur fade" d="{niches}" style="--d:.6s"/>')
     eyes = ""
     for x, y in OCULI:                                 # kubbedeki ışık gözleri
         eyes += "M" + "L".join(f"{f(x + 6.5 * math.cos(math.radians(a)))} {f(y + 6.5 * math.sin(math.radians(a)))}" for a in range(0, 360, 60)) + "Z"
-    o.append(f'<path class="fur fade" d="{eyes}" style="--d:.9s"/>')
-    # duvarların üst çizgisi ve köşe
-    o.append(draw_path("ink h", seg(CX - WT / 2, TY, 286, TY, 0.4, 0, 0.6), 0.5, 0.7))
-    o.append(draw_path("ink h", seg(CX + WT / 2, TY, 914, TY, 0.4, 0, 0.6), 0.5, 0.7))
-    o.append(draw_path("ink h", seg(CX, TY, CX, 408, 0.4, 0, 0.6), 0.6, 0.9))
+    o.append(f'<path class="fur fade" d="{eyes}" style="--d:.75s"/>')
+    # duvarların üst çizgisi ve köşe (köşe çizgisi geçiş yüzeyinin arkasında kalır, altından görünür)
+    o.append(draw_path("ink h", seg(CX - WT / 2, TY, WALL[0], TY, 0.4, 0, 0.6), 0.45, 0.6))
+    o.append(draw_path("ink h", seg(CX + WT / 2, TY, WALL[1], TY, 0.4, 0, 0.6), 0.45, 0.6))
+    o.append(draw_path("ink h", seg(CX, BOT + 3, CX, 408, 0.4, 0, 0.6), 0.6, 0.5))
     return o
-
-
-def field(cls, n, h, stagger=False):
-    """Bir mukarnas alanı: kademeler, her hücre dış kemer + iç oyuk."""
-    o = [f'<g class="fld {cls}">']
-    for k, row in enumerate(tiers(n, h)):
-        outer = "".join(cell_d(c) for c in row)
-        inner = "".join(cell_d(c, 4.2) for c in row)
-        wrap = f'<g class="fade" style="--d:{pc(0.8 + k * 0.09)}s">' if stagger else "<g>"
-        o.append(f'{wrap}<path class="cl" d="{outer}"/><path class="ci" d="{inner}"/></g>')
-    o.append("</g>")
-    return "".join(o)
-
-
-def light(cells, t0, final):
-    """Işık çizgileri: hücreye değen yansır, değmeyen mekâna iner."""
-    o = []
-    for i, x0 in enumerate(RAYS):
-        t = t0 + i * 0.12
-        hit = first_hit(x0, cells)
-        end = hit or (x0 + Y_TIP, Y_TIP)
-        o.append(f'<path class="ray {A.cls("draw", t, 0.6)}" pathLength="1" d="M{f(x0 - 8)} -8L{f(end[0])} {f(end[1])}"/>')
-        if hit:                                        # düşey yüzden aşağı doğru yansıma
-            tip = (hit[0] - 24, hit[1] + 24)
-            o.append(f'<circle class="hit {A.cls("pop", t + 0.55, 0.25)}" cx="{f(hit[0])}" cy="{f(hit[1])}" r="2.6"/>')
-            o.append(f'<path class="ray thin {A.cls("show", t + 0.6, 0.3)}" d="M{f(hit[0])} {f(hit[1])}L{f(tip[0])} {f(tip[1])}{arrow(*tip, -1, 1, 5.5)}"/>')
-        else:
-            o.append(f'<path class="ray {A.cls("show", t + 0.55, 0.2)}" d="{arrow(*end, 1, 1)}"/>')
-    tips = [(x0 + Y_TIP, Y_TIP) for x0 in RAYS if not first_hit(x0, cells)]
-    if tips:                                           # doğrudan inen ışığın mekânda bıraktığı leke
-        xs = [q[0] for q in tips]
-        mid = (min(xs) + max(xs)) / 2
-        pool = kit.blob([(min(xs) - 22, Y_TIP - 12), (mid, Y_TIP - 17), (max(xs) + 18, Y_TIP - 12),
-                         (max(xs) + 26, Y_TIP + 6), (mid, Y_TIP + 11), (min(xs) - 16, Y_TIP + 7)], 0.8, 1.6)
-        o.insert(0, f'<path class="top {A.cls("show", t0 + 0.9, 0.5)}" d="{pool}"/>')
-    return "".join(o) if final else f'<g class="{A.cls("hide", T_C0 - 0.15, FADE)}">' + "".join(o) + "</g>"
-
-
-def arc_d(r, a0=ARC_A[0], a1=ARC_A[1], c=SRC):
-    x0, y0 = c[0] + r * math.cos(math.radians(a0)), c[1] + r * math.sin(math.radians(a0))
-    x1, y1 = c[0] + r * math.cos(math.radians(a1)), c[1] + r * math.sin(math.radians(a1))
-    return f"M{f(x0)} {f(y0)}A{r} {r} 0 0 1 {f(x1)} {f(y1)}"
-
-
-def sound(t0, t_end, keep=False):
-    """Kaynaktan yayılan yaylar ve mukarnas yüzünde saçılma; t_end'de söner (keep: yaylar kalır)."""
-    arcs = "".join(f'<path class="wave {A.cls("show", t0 + k * 0.16, 0.25)}" d="{arc_d(r)}"/>' for k, r in enumerate(ARC_R))
-    o = []
-    w = WT / VARS[1][3]
-    for k in (0, 2, 4, 6):                             # orijinal mukarnasın sağ yüzündeki hücreler
-        x, y = CX + (VARS[1][3] - k) * w / 2 + 3, TY + (k + 0.55) * H0
-        d = "".join(f"M{f(x + q * 0.25)} {f(y - q)}a{q} {q} 0 0 1 0 {2 * q}" for q in (6, 11))
-        o.append(f'<path class="wave thin {A.cls("pop", t0 + 0.75 + k * 0.05, 0.3)}" d="{d}"/>')
-    hide = A.cls("hide", t_end, FADE)
-    if keep:
-        return f'<g class="soft">{arcs}</g><g class="{hide}">' + "".join(o) + "</g>"
-    return f'<g class="{hide}">{arcs}' + "".join(o) + "</g>"
 
 
 def speaker():
-    x, y = SRC[0] + 18, SRC[1] - 6                    # baş
-    o = [f'<g class="fade" style="--d:1.1s"><circle class="ink" cx="{x}" cy="{y}" r="11"/>',
-         f'<path class="ink" d="M{x - 26} {y + 92}Q{x - 25} {y + 30} {x} {y + 27}Q{x + 25} {y + 30} {x + 26} {y + 92}"/>',
-         f'<path class="wave" d="{arc_d(16, 150, 215)}{arc_d(27, 155, 210)}"/></g>']
+    x, y, r = HEAD
+    return [f'<g class="fade" style="--d:.9s"><circle class="ink" cx="{x}" cy="{y}" r="{r}"/>'
+            f'<path class="ink" d="M{x - 29} {y + 66}Q{x - 28} {y + 31} {x} {y + 27}Q{x + 28} {y + 31} {x + 29} {y + 66}"/></g>']
+
+
+def plain():
+    """Mukarnassız hâl: düz üçgen geçiş yüzeyi, eğriliğini gösteren üç ince çizgi."""
+    a, b, c = TRI
+    out = draw_path("ink", seg(*a, *b, 0.4, 2, 0.5) + seg(*b, *c, 0.4, 2, 0.5) + seg(*c, *a, 0.4, 2, 0.5), 0.6, 0.9)
+    sag = ""
+    for row in (2, 4, 6):
+        (x1, y), (x2, _) = edge_pt(-1, row), edge_pt(1, row)
+        sag += f"M{f(x1 + 8)} {f(y)}Q{CX} {f(y + 7)} {f(x2 - 8)} {f(y)}"
+    return out + f'<path class="ink h fade" d="{sag}" style="--d:1.1s"/>'
+
+
+def rays(t0, ends):
+    return "".join(f'<path class="ray {A.cls("draw", t0 + i * STEP, 0.55)}" pathLength="1" d="M{f(o[0])} {f(o[1])}L{f(h[0])} {f(h[1])}"/>'
+                   for i, (o, h) in enumerate(zip(LIT, ends)))
+
+
+def specular(t0):
+    """Düz yüzey: her ışık çizgisi tek ve güçlü bir çizgi olarak aşağı yansır."""
+    o = ""
+    for i, h in enumerate(FLAT):
+        tip = (h[0] + V_SPEC[0] * SPEC_LEN, h[1] + V_SPEC[1] * SPEC_LEN)
+        o += f'<path class="ray {A.cls("draw", t0 + i * STEP, 0.5)}" pathLength="1" d="M{f(h[0])} {f(h[1])}L{f(tip[0])} {f(tip[1])}"/>'
+        o += f'<path class="ray {A.cls("show", t0 + i * STEP + 0.42, 0.15)}" d="{arrow(*tip, *V_SPEC)}"/>'
     return o
 
 
-def panel():
-    """Dört değişken: kod, aralık, orijinal değerin çentiği; arama sırasında gezen işaret."""
-    o = ['<g class="pan fade" style="--d:1s">', text(PX, PY - 32, "4 değişken", "cap", "4 variables")]
-    for i, (code, lo, hi, orig, unit) in enumerate(VARS):
-        y = PY + i * P_STEP
-        o.append(text(PX, y, code, "vc") + text(PX + 30, y, f"{lo} – {hi}{unit}", "vr"))
-        ty = y + 13
-        ox = PX + TRACK * (orig - lo) / (hi - lo)
-        o.append(f'<path class="tk" d="M{PX} {ty}H{PX + TRACK}M{PX} {ty - 4}v8M{PX + TRACK} {ty - 4}v8"/>')
-        o.append(f'<path class="tk o" d="M{f(ox)} {ty - 6}v12"/>')
-        o.append(f'<path class="scrub s{i}" d="M{PX} {ty}h22"/>')
-    o.append("</g>")
+def scatter(t0):
+    """Mukarnas: her ışık çizgisi hücreden ince, kısa ve ayrı yönlü çizgiler olarak çıkar."""
+    o = ""
+    for i, h in enumerate(HITS):
+        tips = fan_tips(i)
+        d = "".join(f"M{f(h[0])} {f(h[1])}L{f(x)} {f(y)}" for x, y in tips)
+        heads = "".join(arrow(x, y, x - h[0], y - h[1], 4.6) for x, y in tips)
+        o += f'<path class="ray thin {A.cls("draw", t0 + i * STEP, 0.4)}" pathLength="1" d="{d}"/>'
+        o += f'<path class="ray thin {A.cls("show", t0 + i * STEP + 0.32, 0.15)}" d="{heads}"/>'
     return o
 
 
-def block(x, title, title_en, vals, fmt, fmt_en, t_opt):
-    """Sonuç bloğu: orijinal (çerçeveli) ve optimize (dolu) çubuk, sıfırdan başlar, değerle orantılı."""
-    lo = BAR_L * vals[0] / vals[1]
-    o = ['<g class="fade" style="--d:1.2s">', text(x, BY, title, "cap", title_en)]
-    o.append(f'<rect class="b0" x="{x}" y="{BY + 9}" width="{f(lo)}" height="10"/>')
-    o.append(text(x + lo + 7, BY + 18.5, fmt.format(vals[0]), "v0", fmt_en.format(vals[0])))
-    o.append("</g>")
-    o.append(dyn(f'<rect class="b1 {A.cls("growx", t_opt, 0.7)}" x="{x}" y="{BY + 27}" width="{BAR_L}" height="10"/>',
-                 f'<g class="{A.cls("show", t_opt + 0.55, 0.3)}">' + text(x + BAR_L + 7, BY + 36.5, fmt.format(vals[1]), "v1", fmt_en.format(vals[1])) + "</g>"))
+def waves(t0):
+    return "".join(f'<path class="wave {A.cls("show", t0 + k * 0.13, 0.22)}" d="{arc_d(MOUTH, r, A_IN - WAVE_HALF, A_IN + WAVE_HALF)}"/>'
+                   for k, r in enumerate(WAVE_R))
+
+
+def echo(t0):
+    """Düz yüzey: ses tek parça, eş merkezli yaylarla (yankı) geri döner."""
+    return "".join(f'<path class="wave {A.cls("show", t0 + k * STEP, 0.22)}" d="{arc_d(SRC_M, r, A_E0, A_E1)}"/>'
+                   for k, r in enumerate(ECHO_R))
+
+
+def ripples(t0):
+    """Mukarnas: ses kenar hücrelerinden küçük, ayrı yönlü halkalar olarak saçılır."""
+    o = ""
+    for i, (c, deg) in enumerate(RIPS):
+        for m, r in enumerate(RIP_R):
+            o += f'<path class="wave thin {A.cls("show", t0 + i * 0.1 + m * 0.11, 0.2)}" d="{arc_d(c, r, deg - RIP_HALF, deg + RIP_HALF)}"/>'
     return o
 
 
-def legend():
-    x, y = BX_L, BY + 62
-    return [f'<g class="fade" style="--d:1.3s"><rect class="b0" x="{x}" y="{y - 8}" width="9" height="9"/>'
-            + text(x + 14, y, "orijinal", "lg", "original")
-            + f'<rect class="b1" x="{x + 100}" y="{y - 8}" width="9" height="9"/>'
-            + text(x + 114, y, "optimize", "lg", "optimized") + "</g>"]
+def cells():
+    """Hücreler alttan üste, kademe kademe yerine oturur; her hücre dış kemer + iç oyuk."""
+    o = ""
+    for k, row in enumerate(CELLS):
+        outer = "".join(cell_d(c) for c in row)
+        inner = "".join(cell_d(c, 4.2) for c in row)
+        grow = A.cls("grow", T_CELL + (N0 - 1 - k) * CELL_STEP, CELL_DUR)
+        o += f'<g class="{grow}"><path class="cl" d="{outer}"/><path class="ci" d="{inner}"/></g>'
+    return o
 
 
 # ------------------------------------------------------------------ stil
-def kf(name, *rows):
-    return f"@keyframes {NS}-{name}{{{''.join(rows)}}}"
-
-
-def keyframes():
-    out = []
-    ease = "animation-timing-function:cubic-bezier(.5,0,.3,1)"
-    k21, k29 = HY_VAR[0] / VARS[0][3], HY_VAR[1] / VARS[0][3]
-    a0, a1, b0, b1, c0, c1 = T_HY
-    s7, s9, s8 = T_HS
-    # orijinal alan (8 hücre): hücre yüksekliği 21 ve 29 cm'den geçer
-    out.append(kf("hy", f"0%,{p(a0)}%{{transform:scaleY(1);{ease}}}", f"{p(a1)}%,{p(b0)}%{{transform:scaleY({pc(k21)});{ease}}}",
-                  f"{p(b1)}%,{p(c0)}%{{transform:scaleY({pc(k29)});{ease}}}", f"{p(c1)}%,100%{{transform:scaleY(1)}}"))
-    out.append(kf("f8", f"0%,{p(s7)}%{{opacity:1}}", f"{p(s7 + FADE)}%,{p(s8)}%{{opacity:0}}", f"{p(s8 + FADE)}%,{p(T_DL)}%{{opacity:1}}",
-                  f"{p(T_DL + FADE)}%,{R0}%{{opacity:0}}", f"{R1}%,100%{{opacity:1}}"))
-    # 7 hücreli alan: önce varyasyon olarak görünür, sonda kısalmış haliyle kalır
-    out.append(kf("f7", f"0%,{p(s7)}%{{opacity:0}}", f"{p(s7 + FADE)}%,{p(s9)}%{{opacity:1}}", f"{p(s9 + FADE)}%,{p(T_DL)}%{{opacity:0}}",
-                  f"{p(T_DL + FADE)}%,{R0}%{{opacity:1}}", f"{R1}%,100%{{opacity:0}}"))
-    out.append(kf("f7y", f"0%,{p(T_DL + FADE)}%{{transform:scaleY(1);{ease}}}", f"{p(T_DL + FADE + 0.9)}%,{R0}%{{transform:scaleY({pc(K_OPT)})}}",
-                  f"{R1}%,100%{{transform:scaleY(1)}}"))
-    out.append(kf("f9", f"0%,{p(s9)}%{{opacity:0}}", f"{p(s9 + FADE)}%,{p(s8)}%{{opacity:1}}", f"{p(s8 + FADE)}%,100%{{opacity:0}}"))
-    # değişken panelindeki gezen işaretler: arama boyunca, her biri kendi ritminde
-    for i, stops in enumerate(((0.38, 0.1, 0.9, 0.3, 0.7, 0.2), (0.5, 0, 1, 0.5, 0, 1), (0.6, 1, 0.2, 0.8, 0, 0.5), (0.5, 0.9, 0.1, 0.6, 1, 0.3))):
-        rows = [f"0%,{p(T_C0)}%{{opacity:0;transform:translateX({pc(stops[0] * (TRACK - 22))}px)}}"]
-        for k, s in enumerate(stops):
-            t = T_C0 + 0.3 + (T_C1 - T_C0 - 0.6) * k / (len(stops) - 1)
-            rows.append(f"{p(t)}%{{opacity:1;transform:translateX({pc(s * (TRACK - 22))}px)}}")
-        rows.append(f"{p(T_C1)}%,100%{{opacity:0;transform:translateX({pc(stops[-1] * (TRACK - 22))}px)}}")
-        out.append(kf(f"s{i}", *rows))
-    out.append(kf("dip", f"0%,{p(T_DIP0)}%{{opacity:1}}", f"{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}", f"{p(T_UP1)}%,100%{{opacity:1}}"))
-    return "\n".join(out)
-
-
 def css():
     loop = "var(--T) linear var(--d0) infinite backwards"
-    scrubs = "".join(f".{NS} .s{i}{{animation:{NS}-s{i} {loop}}}" for i in range(len(VARS)))
+    dip = (f"@keyframes {NS}-dip{{0%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}"
+           f"{p(T_UP1)}%,100%{{opacity:1}}}}")
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
-.{NS} .fld{{transform-origin:{CX}px {TY}px}}
 .{NS} .cl{{fill:var(--paper);stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}}
 .{NS} .ci{{fill:none;stroke:var(--ink3);stroke-width:1;stroke-linecap:round;vector-effect:non-scaling-stroke}}
-.{NS} .f8{{opacity:0;animation:{NS}-f8 {loop}}}
-.{NS} .f8 .hy{{transform-origin:{CX}px {TY}px;animation:{NS}-hy {loop}}}
-.{NS} .f7{{transform:scaleY({pc(K_OPT)});animation:{NS}-f7 {loop},{NS}-f7y {loop}}}
-.{NS} .f9{{opacity:0;animation:{NS}-f9 {loop}}}
-.{NS} .ray{{fill:none;stroke:var(--hot);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}}
+.{NS} .ray{{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}}
 .{NS} .ray.thin{{stroke-width:1.1}}
-.{NS} .hit{{fill:var(--hot)}}
-.{NS} .wave{{fill:none;stroke:var(--hot);stroke-width:1.5;stroke-linecap:round}}
-.{NS} .wave.thin{{stroke-width:1.2}}
-.{NS} .soft{{opacity:.55}}
-.{NS} .cap{{font-size:12px;fill:var(--ink3)}}
-.{NS} .vc{{font-size:13px;font-weight:600;fill:var(--ink)}}
-.{NS} .vr{{font-size:12px;fill:var(--ink3)}}
-.{NS} .tk{{fill:none;stroke:var(--ink3);stroke-width:1.1;stroke-linecap:round}}
-.{NS} .tk.o{{stroke:var(--ink);stroke-width:1.6}}
-.{NS} .scrub{{fill:none;stroke:var(--hot);stroke-width:3.4;stroke-linecap:round;opacity:0}}
-.{NS} .b0{{fill:none;stroke:var(--ink2);stroke-width:1.2}}
-.{NS} .b1{{fill:var(--hot);fill-opacity:.85}}
-.{NS} .v0{{font-size:12px;fill:var(--ink2)}}
-.{NS} .v1{{font-size:13px;font-weight:600;fill:var(--hot)}}
-.{NS} .lg{{font-size:11px;fill:var(--ink3)}}
+.{NS} .wave{{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round}}
+.{NS} .wave.thin{{stroke-width:1.1}}
 {A.base_css()}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
-{scrubs}
-{keyframes()}
+{dip}
 {A.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .cap{{font-size:14.5px}}.{NS} .vc{{font-size:15.5px}}.{NS} .vr{{font-size:14px}}.{NS} .v0{{font-size:14px}}.{NS} .v1{{font-size:15.5px}}.{NS} .lg{{font-size:13px}}}}
-@media (max-width:768px){{.{NS} .pan{{display:none}}{kit.base_css_mobile(NS)}.{NS} .cl{{stroke-width:1.55}}.{NS} .ci{{stroke-width:1.15}}.{NS} .ray,.{NS} .wave{{stroke-width:2.2}}.{NS} .ray.thin,.{NS} .wave.thin{{stroke-width:1.7}}.{NS} .b0{{stroke-width:1.7}}.{NS} .cap{{font-size:17px}}.{NS} .v0{{font-size:16.5px}}.{NS} .v1{{font-size:18px}}.{NS} .lg{{font-size:15.5px}}}}
+@media (max-width:768px){{{kit.base_css_mobile(NS)}.{NS} .cl{{stroke-width:1.55}}.{NS} .ci{{stroke-width:1.15}}.{NS} .ray,.{NS} .wave{{stroke-width:2.3}}.{NS} .ray.thin,.{NS} .wave.thin{{stroke-width:1.6}}}}
 """.strip()
 
 
 # ------------------------------------------------------------------ çizim
 def build():
     o = dome()
-    n8 = VARS[1][3]
-    o.append(dyn(f'<g class="f8"><g class="hy">{field("", n8, H0, True)}</g></g>',
-                 field("f7", HS_VAR[0], H0), field("f9", HS_VAR[1], H0)))
-    o.append(dyn(light(G0, T_LIGHT, False), light(G1, T_DL + FADE + 0.9, True)))
-    o.append(dyn(sound(T_SOUND, T_C0 - 0.15), sound(T_AC, T_DL - 0.15, True)))
+    flat = f'<g class="{A.cls("hide", T_SWAP, 0.35)}">' + plain() + rays(T_RAY, FLAT) + specular(T_SPEC) + waves(T_WAVE) + echo(T_ECHO) + "</g>"
+    o.append(dyn(flat, cells(), rays(T_RAY2, HITS), scatter(T_FAN), waves(T_WAVE2), ripples(T_RIP)))
     o += speaker()
-    o += panel()
-    o += block(BX_L, "günışığı · DA", "daylight · DA", DA, "%{:.2f}", "{:.2f}%", T_DL + FADE + 1.5)
-    o += block(BX_R, "akustik · C50", "acoustics · C50", C50, "{:.3f} dB", "{:.3f} dB", T_AC + 0.8)
-    o += legend()
     # stil en son yazılır: hareket sınıfları gövde üretilirken kaydedilir
     return "\n".join([kit.svg_open(NS, W, H, "xMidYMid slice"), f"<style>{css()}</style>", '<g class="root">'] + o + ["</g></svg>"])
 
 
-def check():
-    assert [v[3] for v in VARS] == [25, 8, 7, 2] and all(v[1] <= v[3] <= v[2] for v in VARS)
-    assert all(VARS[0][1] <= v <= VARS[0][2] for v in HY_VAR + (OPT_HY,)) and all(VARS[1][1] <= v <= VARS[1][2] for v in HS_VAR + (OPT_HS,))
-    assert DA[1] > DA[0] and C50[1] > C50[0]
-    assert TY + VARS[1][3] * H0 * HY_VAR[1] / VARS[0][3] < H - 20 and TY + HS_VAR[1] * H0 < H - 20     # en uzun varyasyon şeride sığar
-    hits0, hits1 = [first_hit(x, G0) for x in RAYS], [first_hit(x, G1) for x in RAYS]
-    assert sum(h is None for h in hits1) > sum(h is None for h in hits0)                            # kısalınca daha çok ışık doğrudan iner
-    assert T_HY[-1] < T_HS[0] and T_HS[-1] + FADE <= T_C1 < T_AC < T_DL and T_DL + 3 < T_DIP0
-    print(f"ışık: orijinalde {sum(h is None for h in hits0)}/{len(RAYS)} doğrudan, kısalmış halde {sum(h is None for h in hits1)}/{len(RAYS)}")
+def check(svg):
+    flat_cells = [c for row in CELLS for c in row]
+    assert len(CELLS) == N0 == 8 and [len(r) for r in CELLS] == list(range(N0, 0, -1))     # 8 hücreden tek hücreye
+    assert BOT + 40 < H and TY > ring_y(CX, RING[2])                                       # alan kasnağın altında, şeride sığar
+    # düz yüzeyin kenarları hücre alanının zarfıdır: her kademenin dış köşesi kenarın üstünde
+    for k, row in enumerate(CELLS):
+        assert abs(off_edge((row[0][0], row[0][2]), -1)) < 1e-6 and abs(off_edge((row[-1][0] + row[-1][1], row[-1][2]), 1)) < 1e-6
+    # ışık: gözler kubbe yüzeyinde (kasnağın üstünde), ışınlar soldan gelir
+    for x, y in OCULI:
+        assert 6.5 < y and y + 6.5 + 4 < ring_y(x, RING[0]), (x, y)
+    assert all(math.dist(a, b) > 22 for i, a in enumerate(OCULI) for b in OCULI[i + 1:])
+    for o, e, h, fl, k in zip(LIT, ENTRY, HITS, FLAT, RAY_ROWS):
+        target = CELLS[k][0]
+        # mukarnasta ışın önce hedef hücreye, yan duvarından girer; üst kademenin köşesine sürtmez; oyuğun içinde biter
+        firsts = sorted((s, c) for c in flat_cells for s in [ray_hit(o, V_IN, cell_poly(c))] if s is not None)
+        assert firsts[0][1] == target and abs(firsts[0][0] - math.dist(o, e)) < 1e-6
+        assert 0.5 * H0 < RAY_E < H0 - 6 and inside(h, cell_poly(target, 4.2))
+        if k:
+            cx_, cy_ = CELLS[k - 1][0][0], TY + k * H0                                    # üst kademenin sol alt köşesi
+            assert (cx_ - o[0]) * V_IN[1] - (cy_ - o[1]) * V_IN[0] > 3                        # köşe ışının sağ üstünde kalır
+        # düz yüzeyde aynı ışın yüzeyin sol kenarına varır (hücredeki bitişinden biraz ileride)
+        assert abs(off_edge(fl, -1)) < 1e-6 and TY < fl[1] < BOT and math.dist(o, fl) > math.dist(o, h)
+        assert abs((fl[0] - o[0]) * V_IN[1] - (fl[1] - o[1]) * V_IN[0]) < 1e-6
+    # düz yüzeyde ayna yasası: gelen açı = yansıyan açı, yansıyan ışık mekâna döner
+    dot = lambda a, b: a[0] * b[0] + a[1] * b[1]                                           # noqa: E731
+    assert dot(V_IN, NL) < 0 < dot(V_SPEC, NL) and abs(dot(V_IN, DL) - dot(V_SPEC, DL)) < 1e-9
+    assert abs(dot(V_IN, NL) + dot(V_SPEC, NL)) < 1e-9 and V_SPEC[1] > 0.9                # aşağı, mekâna doğru
+    spec_tips = [(h[0] + V_SPEC[0] * SPEC_LEN, h[1] + V_SPEC[1] * SPEC_LEN) for h in FLAT]
+    assert all(off_edge(q, -1) > 20 and q[1] < H - 14 and q[0] < CX - 12 for q in spec_tips)
+    # mukarnasta dağılan ışık: üç ayrı yön, hepsi mekâna doğru, hücrelerin dışına çıkar
+    for i, h in enumerate(HITS):
+        tips = fan_tips(i)
+        degs = sorted(angle(h, q) % 360 for q in tips)
+        assert all(b - a >= 25 for a, b in zip(degs, degs[1:]))
+        assert all(off_edge(q, -1) > 12 and not any(inside(q, cell_poly(c)) for c in flat_cells) for q in tips)
+        assert all(math.dist(h, q) < SPEC_LEN * 0.4 for q in tips)                        # dağılan ışık yansıyandan kısa (zayıf)
+    # ses: kaynak sağ yüzün önünde; yaylar yüzeye yönelir ve yüzeyin önünde kalır
+    assert off_edge(MOUTH, 1) > 120 and math.dist(MOUTH, HEAD[:2]) < HEAD[2] + 2
+    assert abs(off_edge(AIM, 1)) < 1e-6 and WAVE_R[-1] + 30 < math.dist(MOUTH, AIM)
+    wave_pts = [q for r in WAVE_R for q in arc_pts(MOUTH, r, A_IN - WAVE_HALF, A_IN + WAVE_HALF)]
+    assert all(off_edge(q, 1) > 20 for q in wave_pts)
+    # düz yüzeyde yankı: yaylar kaynağın aynadaki görüntüsünü merkez alır, yüzeyin önünde ilerler
+    assert abs(off_edge(SRC_M, 1) + off_edge(MOUTH, 1)) < 1e-6
+    assert abs(math.dist(SRC_M, AIM) - math.dist(MOUTH, AIM)) < 1e-6
+    echo_pts = [q for r in ECHO_R for q in arc_pts(SRC_M, r, A_E0, A_E1)]
+    assert all(off_edge(q, 1) > 25 for q in echo_pts)
+    assert all(TY + 14 < y < HEAD[1] - HEAD[2] - 60 for _, y in echo_pts)                 # duvar çizgisinin altında, başın üstünde
+    assert min(math.dist(a, b) for a in echo_pts for b in wave_pts) > 16                  # gelen ve dönen yaylar birbirine girmez
+    v_q = unit(AIM[0] - MOUTH[0], AIM[1] - MOUTH[1])                                      # orta ışın: gelen açı = yansıyan açı
+    v_e = unit(AIM[0] - SRC_M[0], AIM[1] - SRC_M[1])
+    assert math.dist(reflect(v_q, DR), v_e) < 1e-9 and A_E0 < angle(SRC_M, AIM) < A_E1
+    # mukarnasta saçılma: halkalar sağ kenar hücrelerinden çıkar, dört ayrı yöne açılır
+    for (c, deg), k in zip(RIPS, RIP_ROWS):
+        assert abs(c[0] - (CELLS[k][-1][0] + CELLS[k][-1][1])) < 1e-9 and CELLS[k][-1][2] < c[1] < CELLS[k][-1][2] + H0
+        pts = [q for r in RIP_R for q in arc_pts(c, r, deg - RIP_HALF, deg + RIP_HALF)]
+        assert not any(inside(q, cell_poly(cc)) for q in pts for cc in flat_cells)
+        assert min(math.dist(a, b) for a in pts for b in wave_pts) > 12
+    assert all(b - a >= 30 for a, b in zip(RIP_DEG, RIP_DEG[1:]))
+    assert RIP_R[-1] * 3 < ECHO_R[-1] - ECHO_R[0] + 2 * ECHO_STEP[0]                       # saçılan halkalar yankıdan küçük
+    # dar ekran: hareketli her şey görünen aralıkta; sağ alt köşe (durdur düğmesinin eski yeri) boş
+    moving = HITS + FLAT + LIT + spec_tips + [q for i in range(len(HITS)) for q in fan_tips(i)] + wave_pts + echo_pts
+    moving += [q for (c, deg) in RIPS for q in arc_pts(c, RIP_R[-1], deg - RIP_HALF, deg + RIP_HALF)]
+    assert all(PHONE[0] + 14 < x < PHONE[1] - 14 for x, _ in moving)
+    assert HEAD[0] + 29 + 8 < CORNER[0] and all(not (x > CORNER[0] - 8 and y > CORNER[1] - 8) for x, y in moving)
+    assert WALL[0] >= PHONE[0] and WALL[1] <= PHONE[1]
+    # zaman: düz yüzey -> hücreler -> mukarnas; döngü 12-18 sn, sonda dinlenme kısa
+    cells_done = T_CELL + (N0 - 1) * CELL_STEP + CELL_DUR
+    assert T_RAY < T_SPEC < T_WAVE < T_ECHO and T_ECHO + len(ECHO_R) * STEP + 1.2 < T_SWAP
+    assert T_SWAP < T_CELL and cells_done <= T_RAY2 < T_FAN < T_WAVE2 < T_RIP
+    last = T_RIP + (len(RIPS) - 1) * 0.1 + (len(RIP_R) - 1) * 0.11 + 0.2
+    assert 2.0 < T_DIP0 - last < 3.5 and T_DIP0 < T_DIP1 <= T_RESET < T_UP0 < T_UP1 < T and 12 <= T <= 18
+    assert "<text" not in svg                                                             # başlıkta yazı yok
+    print(f"ışık: {len(HITS)} çizgi, yansıma yönü {angle((0, 0), V_SPEC):.1f}°; yankı {A_E0:.1f}°..{A_E1:.1f}°; döngü {T} sn")
 
 
 if __name__ == "__main__":
-    check()
+    drawing = build()
+    check(drawing)
     here = os.path.dirname(os.path.abspath(__file__))
-    kit.write(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "mukarnas-header.svg"), build())
+    kit.write(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "mukarnas-header.svg"), drawing)

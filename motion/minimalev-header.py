@@ -9,6 +9,11 @@ Sayfada anlatılan hizmet akışı dört durak olarak soldan sağa oynar:
                        duvar, kapı, sonra mobilyalar tek tek yerine oturur
   4. Kişiye özel sayfa plan, ölçülü kesit ve görsel bir sayfada teslim edilir
 
+Duraklar eşit boyda üç okla bağlanır. Okların gri hâli baştan beri durur; akış
+bir oka gelince o ok vurgu rengiyle soldan sağa çizilir. Teslim sayfası sırası
+gelene kadar boş bir pencere gibi beklemez: üç görselin yeri kesik çizgiyle
+bellidir, sırası gelince dolar.
+
 Oda, sayfadaki teslim örneğinin (oturma odası) eskizidir. Ölçüler sayfadaki
 kesit çizimlerindeki kotlardan alındı (cm): uzun duvar 522 (300 + 30 + 10 + 30
 + 70 + 19 + 44 + 19), kısa duvar 340 (251 çıtalı + 89), yükseklik 267 (60 + 30
@@ -17,8 +22,11 @@ izometrik görünüşünden yaklaşık alındı; mobilya ölçüleri tipik ölç
 
 Çizimde ölçü yazılmaz; teslim sayfasındaki kesitte yalnızca ölçü çizgisi durur.
 
-Dar ekranda 1, 2 ve 4. duraklar sırası gelince ortada belirir, sonra yerini
-odaya bırakır; hareketsiz durumda oda görünür.
+Dar ekranda görüntü şeridin üstünde durak durak kayar: önce form ile randevu,
+sonra oda, sonunda biraz uzaklaşıp oda ile teslim sayfasını yan yana gösterir.
+Her karede yalnız o karenin durakları ve onlara girip çıkan oklar görünür;
+komşu durak kenardan yarım yamalak sarkmaz. Teslim sayfası görüntü ona dönerken
+belirir ve hemen dolar. Hareketsiz durumda son kare görünür: oda, ok, dolu sayfa.
 
 Kullanım:  python motion/minimalev-header.py     -> motion/minimalev-header.svg
 """
@@ -28,7 +36,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit                                           # noqa: E402
-from kit import f, pc, seg, draw_path, text, dyn     # noqa: E402
+from kit import f, pc, draw_path, dyn                # noqa: E402
 
 kit.seed(2019)
 NS = "mmv"
@@ -47,12 +55,22 @@ DOOR = (258, 338, 205)                               # kapı: kısa duvarda baş
 W, H = 1200, 420
 S = 0.44                                             # cm -> çizim birimi
 C30, S30 = math.cos(math.radians(30)), 0.5
-CXR = 600 + (L - WD) / 2 * C30 * S                   # arka köşenin x'i: oda şeridin ortasına gelsin
+STN = {1: 102, 2: 322, 3: 659, 4: 1034}              # durakların ekseni: aralarında eşit boyda üç ok kalır
+HALF = {1: 52, 2: 88, 4: 126}                        # çizilen durakların yarı eni: telefon, görüşme penceresi, sayfa
+CXR = STN[3] + (L - WD) / 2 * C30 * S                # arka köşenin x'i: oda kendi ekseninde ortalansın
 Y0 = 34 + HR * S                                     # arka köşenin döşeme kotu
 LABEL_Y = 384
-STN = {1: 120, 2: 300, 3: 600, 4: 1010}              # durakların ekseni
+ARROW_Y, GAP = 214, 8                                # okların kotu; ok ile durak arasındaki boşluk
 LABELS = {1: ("ihtiyaç formu", "needs form"), 2: ("online randevu", "online appointment"),
           3: ("3D inceleme", "3D review"), 4: ("kişiye özel sayfa", "personal page")}
+FONT = (13.5, 16, 19.2)                              # etiket boyu (birim): masaüstü, 921-1100 px, 769-920 px
+EM = 0.62                                            # tek aralıklı yazıda harf eni en çok bu kadar em sayıldı
+
+# dar ekran: çerçeve şeridin 630 birimlik bir penceresini gösterir
+M_WIN = 630
+M_FONT = 22.5                                        # son karede görüntü 0,9'a uzaklaşır: 22,5 birim = 11,3 px
+M_S1, M_A1 = -42, -21                                # 1. durak ve ilk ok sola kayar: büyüyen etiketler çakışmasın
+M_KF = 0.9                                           # son kare: oda, ok ve sayfa bir arada
 
 
 def iso(u, v, z=0.0):
@@ -71,13 +89,32 @@ def box(u0, u1, v0, v1, z0, z1):
             + poly([iso(u0, v1, z1), iso(u1, v1, z1), iso(u1, v1, z0), iso(u0, v1, z0)]))
 
 
+ROOM_X = (iso(L, -12)[0], iso(-12, WD)[0])           # odanın sol ve sağ ucu (duvar kalınlığıyla)
+EDGES = [(STN[1] - HALF[1], STN[1] + HALF[1]), (STN[2] - HALF[2], STN[2] + HALF[2]), ROOM_X, (STN[4] - HALF[4], STN[4] + HALF[4])]
+ARROWS = [(EDGES[k][1] + GAP, EDGES[k + 1][0] - GAP) for k in range(3)]
+
+
+def half(n, lang, size):
+    """n. etiketin (numara + boşluk + ad) yarı eni, en geniş yazı tipiyle."""
+    return (len(LABELS[n][lang]) + 2) * EM * size / 2
+
+
+# dar ekranın üç karesi: görünen pencerenin ortası (şerit koordinatı) ve köke verilen dönüşüm
+M_CA = (STN[1] + M_S1 - HALF[1] + STN[2] + HALF[2]) / 2          # form ile randevu
+M_CB = STN[3]                                                    # oda
+M_CF = (ROOM_X[0] + STN[4] + HALF[4]) / 2                        # oda ile sayfa
+M_TYF = round((H - M_KF * (34 + LABEL_Y + 6)) / 2)
+
 # ------------------------------------------------------------------ zamanlama (sn)
-T = 17.4
+T = 17.0
 D0 = 1.4
 T1, T2, T3, T4 = 0.3, 2.8, 5.4, 10.8                 # dört durağın başlangıcı
 T_FURN = 7.4
-T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 15.6, 16.0, 16.1, 16.4, 16.8
-M_OUT = {1: 2.5, 2: 5.0, 4: 13.5}                    # dar ekranda durağın ortadan çekildiği an
+T_ARROW = 0.5                                        # ok, gittiği durak başlamadan bu kadar önce çizilir
+T_PAGE = (0.1, 0.45, 0.8, 1.4)                       # sayfada plan, kesit, görsel ve onay (T4'ten sonra)
+T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 15.2, 15.6, 15.7, 16.0, 16.4
+M_CAM = ((T3 - 0.4, T3 + 0.3), (T4 - 0.4, T4 + 0.3))  # dar ekranda görüntünün iki geçişi: başlangıç, bitiş
+M_FADE = 0.3                                         # dar ekranda karenin dışında kalan durağın sönme / belirme süresi
 
 A = kit.Moves(NS, T, T_RESET)
 p = A.p
@@ -85,21 +122,15 @@ p = A.p
 
 def label(n):
     tr, en = LABELS[n]
-    x = STN[n]
-    return (f'<g class="fade" style="--d:{pc(0.2 + n * 0.1)}s">' + text(x - len(tr) * 3.6 - 17, LABEL_Y, str(n), "no")
-            + text(x - len(tr) * 3.6, LABEL_Y, tr, "lb", en) + "</g>")
-
-
-def veil(n):
-    """Dar ekranda durak ortaya geldiğinde arkasındaki odayı örten kâğıt (geniş ekranda yok)."""
-    return f'<rect class="veil" x="{STN[n] - 315}" y="0" width="630" height="{H}"/>'
+    return (f'<g class="fade" style="--d:{pc(0.2 + n * 0.1)}s"><text class="lbl" x="{STN[n]}" y="{LABEL_Y}" text-anchor="middle">'
+            f'<tspan class="no">{n}</tspan> <tspan class="lb" data-en="{en}">{tr}</tspan></text></g>')
 
 
 # ------------------------------------------------------------------ 1. ihtiyaç formu
 def station_form():
-    x0, y0, w, h = STN[1] - 52, 108, 104, 200
-    o = [f'<g class="stn s1">{veil(1)}']
-    o.append(f'<g class="fade" style="--d:.2s"><rect class="frame" x="{x0}" y="{y0}" width="{w}" height="{h}" rx="13"/>'
+    x0, y0, w, h = STN[1] - HALF[1], 108, 2 * HALF[1], 200
+    o = ['<g class="stn s1">']
+    o.append(f'<g class="fade" style="--d:.2s"><rect class="dev" x="{x0}" y="{y0}" width="{w}" height="{h}" rx="13"/>'
              f'<path class="ink h" d="M{x0 + 38} {y0 + 10}h28"/></g>')
     rows = ""
     for k in range(4):                                 # dört alan sırayla dolar
@@ -116,16 +147,16 @@ def station_form():
 # ------------------------------------------------------------------ 2. online randevu
 def station_meeting():
     cx = STN[2]
-    o = [f'<g class="stn s2">{veil(2)}']
+    o = ['<g class="stn s2">']
     # takvim: bir gün seçilir
     kx, ky = cx - 38, 82
     days = "".join(kit.circ(kx + 12 + c * 13, ky + 24 + r * 11, 1.5) for r in range(3) for c in range(5))
-    o.append(f'<g class="fade" style="--d:.5s"><rect class="frame" x="{kx}" y="{ky}" width="76" height="58" rx="5"/>'
+    o.append(f'<g class="fade" style="--d:.5s"><rect class="dev" x="{kx}" y="{ky}" width="76" height="58" rx="5"/>'
              f'<path class="ink h" d="M{kx} {ky + 13}h76M{kx + 18} {ky - 4}v8M{kx + 58} {ky - 4}v8"/><path class="dot" d="{days}"/></g>')
     o.append(dyn(f'<circle class="pick {A.cls("pop", T2 + 0.5, 0.3)}" cx="{kx + 12 + 3 * 13}" cy="{ky + 24 + 11}" r="5.2"/>'))
     # görüntülü görüşme: iki kişi
-    wx, wy, ww, wh = cx - 88, 152, 176, 116
-    o.append(f'<g class="fade" style="--d:.6s"><rect class="frame" x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="7"/>'
+    wx, wy, ww, wh = cx - HALF[2], 152, 2 * HALF[2], 116
+    o.append(f'<g class="fade" style="--d:.6s"><rect class="dev" x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="7"/>'
              f'<path class="ink h" d="M{wx + 8} {wy + 12}h{ww - 16}v{wh - 34}h{-(ww - 16)}ZM{cx} {wy + 12}v{wh - 34}"/>'
              f'<path class="dot" d="{kit.circ(cx - 14, wy + wh - 11, 3.2)}{kit.circ(cx, wy + wh - 11, 3.2)}{kit.circ(cx + 14, wy + wh - 11, 3.2)}"/></g>')
     people = ""
@@ -154,7 +185,7 @@ def sofa(u0, u1, v0, v1, back_near):
 
 
 def room():
-    o = [f'<g class="rm">']
+    o = ['<g class="rm">']
     floor = poly([iso(0, 0), iso(L, 0), iso(L, WD), iso(0, WD)])
     boards = "".join(poly([iso(0, v), iso(L, v)], False) for v in range(42, WD, 42))
     wall_l = poly([iso(0, 0), iso(L, 0), iso(L, 0, HR), iso(0, 0, HR)])
@@ -200,13 +231,10 @@ def room():
 
 # ------------------------------------------------------------------ 4. kişiye özel sayfa
 def station_page():
-    x0, y0, w, h = STN[4] - 126, 100, 252, 206
-    o = [f'<g class="stn s4">{veil(4)}']
-    o.append(f'<g class="fade" style="--d:.8s"><rect class="frame" x="{x0}" y="{y0}" width="{w}" height="{h}" rx="7"/>'
-             f'<path class="ink h" d="M{x0} {y0 + 20}h{w}M{x0 + 58} {y0 + 10}h{w - 74}"/>'
-             f'<path class="dot" d="{kit.circ(x0 + 14, y0 + 10, 3)}{kit.circ(x0 + 26, y0 + 10, 3)}{kit.circ(x0 + 38, y0 + 10, 3)}"/></g>')
+    x0, y0, w, h = STN[4] - HALF[4], 100, 2 * HALF[4], 206
     # plan: oda ve mobilyalar aynı ölçekte
     px, py, k = x0 + 14, y0 + 40, 102 / L
+
     def pr(u0, u1, v0, v1):
         return f"M{f(px + u0 * k)} {f(py + v0 * k)}h{f((u1 - u0) * k)}v{f((v1 - v0) * k)}h{f(-(u1 - u0) * k)}Z"
     plan = pr(0, L, 0, WD) + pr(245, 430, 4, 92) + pr(255, 430, 250, 338) + pr(75, 160, 45, 205) + pr(255, 425, 112, 245)
@@ -220,37 +248,71 @@ def station_page():
     rx, ry = x0 + 14, y0 + 122
     render = (f"M{rx} {ry + 62}h224M{rx + 60} {ry + 62}v-22h96v22M{rx + 60} {ry + 46}h96M{rx + 68} {ry + 40}v-9h80v9"
               f"M{rx + 86} {ry + 8}h18v20h-18ZM{rx + 112} {ry + 8}h18v20h-18ZM{rx + 188} {ry + 62}v-14M{rx + 188} {ry + 48}q-9 -12 -12 -20M{rx + 188} {ry + 48}q2 -15 8 -22M{rx + 188} {ry + 48}q9 -8 15 -10")
-    o.append(dyn(f'<g class="{A.cls("pop", T4 + 0.5, 0.35)}"><rect class="thumb" x="{px - 5}" y="{py - 6}" width="112" height="{f(WD * k + 12)}"/><path class="fur" d="{plan}"/></g>',
-                 f'<g class="{A.cls("pop", T4 + 0.85, 0.35)}"><rect class="thumb" x="{f(sx - 7)}" y="{py - 6}" width="{f(WD * k2 + 14)}" height="{f(WD * k + 12)}"/>'
+    # üç görselin yeri: sayfa sırası gelene kadar da boş pencere değildir
+    slots = [f'x="{px - 5}" y="{py - 6}" width="112" height="{f(WD * k + 12)}"',
+             f'x="{f(sx - 7)}" y="{py - 6}" width="{f(WD * k2 + 14)}" height="{f(WD * k + 12)}"',
+             f'x="{rx - 5}" y="{ry - 2}" width="234" height="72"']
+    t_plan, t_sec, t_render, t_ok = (T4 + t for t in T_PAGE)
+    o = ['<g class="stn s4">']
+    o.append(f'<g class="fade" style="--d:.8s"><rect class="dev" x="{x0}" y="{y0}" width="{w}" height="{h}" rx="7"/>'
+             f'<path class="ink h" d="M{x0} {y0 + 20}h{w}M{x0 + 58} {y0 + 10}h{w - 74}"/>'
+             f'<path class="dot" d="{kit.circ(x0 + 14, y0 + 10, 3)}{kit.circ(x0 + 26, y0 + 10, 3)}{kit.circ(x0 + 38, y0 + 10, 3)}"/>'
+             + "".join(f'<rect class="slot" {s}/>' for s in slots) + "</g>")
+    o.append(dyn(f'<g class="{A.cls("pop", t_plan, 0.35)}"><rect class="thumb" {slots[0]}/><path class="fur" d="{plan}"/></g>',
+                 f'<g class="{A.cls("pop", t_sec, 0.35)}"><rect class="thumb" {slots[1]}/>'
                  f'<path class="fur" d="{sec}"/><path class="slat" d="{lines}"/><path class="dim" d="{dim}"/></g>',
-                 f'<g class="{A.cls("pop", T4 + 1.2, 0.35)}"><rect class="thumb" x="{rx - 5}" y="{ry - 2}" width="234" height="72"/><path class="fur" d="{render}"/></g>',
-                 f'<g transform="translate({x0 + w - 4} {y0 + 2})"><g class="{A.cls("pop", T4 + 1.8, 0.35)}"><circle class="okb" r="11"/><path class="okt" d="M-4.6 .3l3.4 3.6l6 -7.6"/></g></g>'))
+                 f'<g class="{A.cls("pop", t_render, 0.35)}"><rect class="thumb" {slots[2]}/><path class="fur" d="{render}"/></g>',
+                 f'<g transform="translate({x0 + w - 4} {y0 + 2})"><g class="{A.cls("pop", t_ok, 0.35)}"><circle class="okb" r="11"/><path class="okt" d="M-4.6 .3l3.4 3.6l6 -7.6"/></g></g>'))
     o.append(label(4) + "</g>")
     return o
 
 
+# ------------------------------------------------------------------ oklar
 def arrows():
+    """Gri ok baştan beri durur; akış ona gelince vurgu rengiyle soldan sağa çizilir, ucu sonra belirir."""
     o = []
-    for k, (x0, x1, t) in enumerate(((STN[1] + 62, STN[2] - 96, T2 - 0.4), (STN[2] + 96, 436, T3 - 0.4), (772, STN[4] - 134, T4 - 0.4))):
-        d = f"M{x0} 214H{x1}M{x1 - 6} 209l6 5l-6 5"
-        o.append(f'<path class="arw fade" d="{d}" style="--d:{pc(0.9 + k * 0.1)}s"/>'
-                 + dyn(f'<path class="arw hot {A.cls("show", t, 0.3)}" d="{d}"/>'))
+    for k, (x0, x1) in enumerate(ARROWS):
+        t = (T2, T3, T4)[k] - T_ARROW
+        shaft, head = f"M{f(x0)} {ARROW_Y}H{f(x1)}", f"M{f(x1 - 7)} {ARROW_Y - 6}l7 6l-7 6"
+        o.append(f'<g class="a{k + 1}"><path class="arw fade" d="{shaft}{head}" style="--d:{pc(0.9 + k * 0.1)}s"/>'
+                 + dyn(f'<path class="arw hot {A.cls("draw", t, 0.4)}" pathLength="1" d="{shaft}"/>',
+                       f'<path class="arw hot {A.cls("show", t + 0.3, 0.2)}" d="{head}"/>') + "</g>")
     return o
 
 
 # ------------------------------------------------------------------ stil
+def cam(center, k=1.0, ty=0):
+    """Dar ekranda şeridin `center` noktasını çerçevenin ortasına getiren kök dönüşümü."""
+    return f"translate({pc(W / 2 - k * center)}px,{ty}px) scale({pc(k)})"
+
+
 def css():
     loop = "var(--T) linear var(--d0) infinite backwards"
-    mob = ""
-    for n, t0 in ((1, T1), (2, T2), (4, T4)):
-        a, b = max(0.0, t0 - 0.3), M_OUT[n]
-        mob += (f"@keyframes {NS}-m{n}{{0%,{p(a)}%{{opacity:0}}{p(a + 0.3)}%,{p(b)}%{{opacity:1}}{p(b + 0.3)}%,100%{{opacity:0}}}}"
-                f".{NS} .s{n}{{transform:translateX({600 - STN[n]}px);opacity:0;animation:{NS}-m{n} {loop}}}")
+    ease = "cubic-bezier(.6,0,.3,1)"
+    ca, cb, cf = cam(M_CA), cam(M_CB), cam(M_CF, M_KF, M_TYF)
+    (a0, a1), (b0, b1) = M_CAM
+    mob = (f"@keyframes {NS}-cam{{0%,{p(a0)}%{{transform:{ca};animation-timing-function:{ease}}}"
+           f"{p(a1)}%,{p(b0)}%{{transform:{cb};animation-timing-function:{ease}}}"
+           f"{p(b1)}%,{p(T_DIP0)}%{{transform:{cf};animation-timing-function:{ease}}}{p(T_UP0)}%,100%{{transform:{ca}}}}}"
+           f".{NS} .root{{transform:{cf};animation:{NS}-cam {loop}}}"
+           f".{NS} .s1{{transform:translateX({M_S1}px)}}.{NS} .a1{{transform:translateX({M_A1}px)}}")
+
+    def until(cls, t, base=""):
+        """Dar ekranda t anına kadar görünür, sonra söner; görüntü başa dönerken yeniden belirir."""
+        return (f"@keyframes {NS}-{cls}{{0%,{p(t)}%{{opacity:1}}{p(t + M_FADE)}%,{p(T_DIP1)}%{{opacity:0}}{p(T_UP0)}%,100%{{opacity:1}}}}"
+                f".{NS} .{cls}{{{base}animation:{NS}-{cls} {loop}}}")
+
+    def since(cls, t):
+        """Dar ekranda t anında belirir, tur biterken söner."""
+        return (f"@keyframes {NS}-{cls}{{0%,{p(t)}%{{opacity:0}}{p(t + M_FADE)}%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,100%{{opacity:0}}}}"
+                f".{NS} .{cls}{{animation:{NS}-{cls} {loop}}}")
+    # 1. kare: form, randevu, iki ok   2. kare: ok, oda, ok   son kare: oda, ok, sayfa (hareketsiz durum da budur)
+    mob += until("s2", a0) + since("rm", a0) + until("a2", b0, "opacity:0;") + since("s4", b0 - 0.1)
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
-.{NS} .frame{{fill:var(--paper);stroke:var(--ink);stroke-width:1.7}}
-.{NS} .veil{{display:none;fill:var(--paper)}}
+.{NS} .dev{{fill:var(--paper);stroke:var(--ink);stroke-width:1.7}}
+.{NS} .slot{{fill:none;stroke:var(--ink3);stroke-width:1;stroke-dasharray:3 3;opacity:.8}}
 .{NS} .hint{{fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round}}
 .{NS} .field{{fill:none;stroke:var(--ink2);stroke-width:1}}
 .{NS} .fill{{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}}
@@ -268,16 +330,18 @@ def css():
 .{NS} .dim{{fill:none;stroke:var(--hot);stroke-width:1.1;stroke-linecap:round}}
 .{NS} .okb{{fill:var(--hot)}}
 .{NS} .okt{{fill:none;stroke:var(--paper);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}}
-.{NS} .arw{{fill:none;stroke:var(--ink3);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}}
-.{NS} .arw.hot{{stroke:var(--hot);stroke-width:1.9}}
-.{NS} .no{{font-size:13px;font-weight:600;fill:var(--hot)}}
-.{NS} .lb{{font-size:12.5px;fill:var(--ink2)}}
+.{NS} .arw{{fill:none;stroke:var(--ink3);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}}
+.{NS} .arw.hot{{stroke:var(--hot);stroke-width:2.2}}
+.{NS} .lbl{{font-size:{pc(FONT[0])}px}}
+.{NS} .no{{font-weight:600;fill:var(--hot)}}
+.{NS} .lb{{fill:var(--ink2)}}
 {A.base_css()}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
 @keyframes {NS}-dip{{0%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}{p(T_UP1)}%,100%{{opacity:1}}}}
 {A.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .no{{font-size:15.5px}}.{NS} .lb{{font-size:15px}}}}
-@media (max-width:768px){{{mob}.{NS} .veil{{display:block}}.{NS} .arw{{display:none}}{kit.base_css_mobile(NS)}.{NS} .frame{{stroke-width:2.2}}.{NS} .wall{{stroke-width:2}}.{NS} .bx{{stroke-width:1.7}}.{NS} .slat{{stroke-width:1.5}}.{NS} .who{{stroke-width:2}}.{NS} .no{{font-size:19px}}.{NS} .lb{{font-size:18px}}}}
+@media (min-width:921px) and (max-width:1100px){{.{NS} .lbl{{font-size:{pc(FONT[1])}px}}}}
+@media (min-width:769px) and (max-width:920px){{.{NS} .lbl{{font-size:{pc(FONT[2])}px}}}}
+@media (max-width:768px){{{mob}{kit.base_css_mobile(NS)}.{NS} .dev{{stroke-width:2.2}}.{NS} .wall{{stroke-width:2}}.{NS} .bx{{stroke-width:1.7}}.{NS} .slat{{stroke-width:1.5}}.{NS} .who{{stroke-width:2}}.{NS} .arw{{stroke-width:2}}.{NS} .arw.hot{{stroke-width:2.8}}{kit.phone_fonts(NS, {"lbl": M_FONT}, M_WIN, M_KF)}}}
 """.strip()
 
 
@@ -292,12 +356,46 @@ def check():
     assert (L, WD, HR) == (522, 340, 267)                          # sayfadaki kesitlerin toplamları
     assert SLATS + SHORT[1] == WD and DOOR[0] >= SLATS and DOOR[1] <= WD
     assert all(0 < a < b < L for a, b in PICS) and PICS[0][0] == LONG[0] and NICHE[1] - NICHE[0] == 44
-    xs = [iso(u, v, z)[0] for u in (0, L) for v in (0, WD) for z in (0, HR)]
+    xs = [iso(u, v, z)[0] for u in (-12, 0, L) for v in (-12, 0, WD) for z in (0, HR)]
     ys = [iso(u, v, z)[1] for u in (0, L) for v in (0, WD) for z in (0, HR)]
-    assert abs((min(xs) + max(xs)) / 2 - 600) < 1 and min(ys) > 20 and max(ys) < LABEL_Y - 24      # oda ortada ve şeride sığar
-    assert 285 + 10 < min(xs) and max(xs) < 915 - 10                                              # dar ekranda oda pencerenin içinde
-    assert STN[2] + 96 < min(xs) and max(xs) < STN[4] - 126                                       # duraklar odaya değmez
-    assert T1 < T2 < T3 < T_FURN < T4 and T_FURN + 8 * 0.36 + 0.4 < T4 and M_OUT[4] + 0.6 < T_DIP0
+    assert abs(min(xs) - ROOM_X[0]) < 0.01 and abs(max(xs) - ROOM_X[1]) < 0.01
+    assert abs((ROOM_X[0] + ROOM_X[1]) / 2 - STN[3]) < 1 and min(ys) > 20 and max(ys) < LABEL_Y - 24   # oda ekseninde ve şeride sığar
+    # dört durak soldan sağa, aralarında eşit boyda üç ok; hiçbiri çerçeveye değmez
+    assert EDGES[0][0] >= 40 and EDGES[-1][1] <= W - 40
+    lengths = [b - a for a, b in ARROWS]
+    assert min(lengths) >= 56 and max(lengths) - min(lengths) < 2, lengths
+    # etiketler en geniş yazı tipiyle bile çakışmaz, çerçevede kalır; 11 px'in altına inmez
+    for k, vw in ((0, 1101), (1, 921), (2, 769)):
+        assert FONT[k] * 0.9 * vw / W >= 10.95, (k, vw)
+        for lang in (0, 1):
+            spans = [(STN[n] - half(n, lang, FONT[k]), STN[n] + half(n, lang, FONT[k])) for n in (1, 2, 3, 4)]
+            assert spans[0][0] >= 8 and spans[-1][1] <= W - 8 and all(spans[i][1] + 12 <= spans[i + 1][0] for i in range(3)), (k, lang)
+    # sıra: her ok gittiği durak başlamadan çizilir; mobilya bitmeden sayfaya geçilmez
+    assert T1 < T2 < T3 < T_FURN < T4 and T_FURN + 7 * 0.36 + 0.4 <= T4 - T_ARROW + 0.05
+    assert T4 + T_PAGE[-1] + 0.35 + 2.5 <= T_DIP0 < T_DIP1 < T_RESET < T_UP0 < T_UP1 < T and 12 <= T <= 18
+    # dar ekran, 1. kare: form, randevu, etiketleri ve iki ok pencerede; etiketler çakışmaz
+    w2 = M_WIN / 2
+    for lang in (0, 1):
+        l1 = (STN[1] + M_S1 - half(1, lang, M_FONT), STN[1] + M_S1 + half(1, lang, M_FONT))
+        l2 = (STN[2] - half(2, lang, M_FONT), STN[2] + half(2, lang, M_FONT))
+        assert M_CA - w2 + 6 <= l1[0] and l1[1] + 14 <= l2[0] and l2[1] <= M_CA + w2 - 6, lang
+    assert M_CA - w2 + 6 <= EDGES[0][0] + M_S1 and ARROWS[1][1] <= M_CA + w2 - 6
+    assert EDGES[0][1] + M_S1 + 16 <= ARROWS[0][0] + M_A1 and ARROWS[0][1] + M_A1 + 16 <= EDGES[1][0]
+    # 2. kare: oda, etiketi ve iki yanındaki oklar pencerede
+    assert M_CB - w2 + 6 <= ARROWS[1][0] and ARROWS[2][1] <= M_CB + w2 - 6
+    # son kare (0,9'a uzaklaşmış): oda, ok, sayfa ve iki etiket pencerede; yazı 11 px'in üstünde
+    wf = w2 / M_KF
+    for lang in (0, 1):
+        assert M_CF - wf + 6 <= ROOM_X[0] and max(EDGES[3][1], STN[4] + half(4, lang, M_FONT)) <= M_CF + wf - 6, lang
+        assert STN[3] + half(3, lang, M_FONT) + 14 <= STN[4] - half(4, lang, M_FONT)
+    assert M_TYF + M_KF * 34 >= 24 and M_TYF + M_KF * (LABEL_Y + 6) <= H - 24
+    assert kit.phone_px(M_FONT, M_WIN, M_KF) >= kit.PHONE_MIN_PX
+    # geçişler: görüntü odadan mobilya bitince ayrılır; sayfa görüntü ona dönerken belirir, varınca dolmaya başlamıştır
+    (a0, a1), (b0, b1) = M_CAM
+    assert T2 + 1.8 + 0.4 <= a0 + 0.2 and a1 <= T3 + 0.5 and T_FURN + 7 * 0.36 + 0.4 <= b0 + 0.05
+    assert T4 + T_PAGE[0] <= b1 and b0 - 0.1 + M_FADE <= b1
+    # son karede (hareketsiz durumda) pencereye yalnız oda, üçüncü ok ve sayfa düşer: ikinci ok sönmüş olmalı (stilde), randevu dışarıda
+    assert STN[2] + max(half(2, 0, M_FONT), half(2, 1, M_FONT)) < M_CF - wf and M_CF - wf < ARROWS[1][1]
 
 
 if __name__ == "__main__":

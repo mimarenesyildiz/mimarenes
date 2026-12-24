@@ -158,6 +158,73 @@ def base_css_mobile(ns):
             f".{ns} .fur{{stroke-width:2}}")
 
 
+# ------------------------------------------------------------------ telefon kuralları
+# Ölçüler 390 px genişliğinde bir telefon içindir: çerçeve 350 px genişliğindedir.
+# Yazı en az 11 px okunur, çerçeve 440 px'i geçmez.
+PHONE_FRAME = 350
+PHONE_MIN_PX = 11
+PHONE_MAX_H = 440
+
+
+def phone_px(size, w, scale=1.0):
+    """Kökün içinde `size` birim olan yazının telefonda kaç px göründüğü.
+
+    w: viewBox genişliği; scale: dar ekranda köke verilen büyütme (.root{transform:scale(2)} ise 2).
+    """
+    return size * scale * PHONE_FRAME / w
+
+
+def phone_fonts(ns, sizes, w, scale=1.0):
+    """Dar ekran yazı boylarının CSS'ini üretir; 11 px'in altında kalan olursa durur.
+
+    sizes: {"sınıf": boy}. Dönen metin @media (max-width:768px) bloğunun içine konur.
+    """
+    for cls, size in sizes.items():
+        px = phone_px(size, w, scale)
+        assert px >= PHONE_MIN_PX - 0.05, f".{cls}: telefonda {px:.1f} px, en az {PHONE_MIN_PX} olmalı"
+    return "".join(f".{ns} .{cls}{{font-size:{pc(size)}px}}" for cls, size in sizes.items())
+
+
+def phone_frame(w, h_m):
+    """--ar-m: w / h_m oranındaki çerçevenin telefondaki yüksekliği (px); 440'ı geçerse durur."""
+    px = PHONE_FRAME * h_m / w
+    assert px <= PHONE_MAX_H + 0.5, f"telefonda çerçeve {px:.0f} px, en çok {PHONE_MAX_H} olmalı"
+    return px
+
+
+def phone_sequence(ns, period, slots, fade=0.5):
+    """Dar ekranda panelleri üst üste dizmek yerine aynı karede sırayla gösterir.
+
+    slots: [("p1", 0, 7), ("p2", 7, 14)] -> sınıf, göründüğü an, kaybolduğu an (saniye). İlk
+    aralık 0'da başlamalı, son aralık döngünün sonunda (period) bitmelidir. İlk panel açılış
+    çizimi boyunca görünür; tur biterken son panel söner, ilk panel yeniden belirir.
+
+    Dönen CSS @media (max-width:768px) bloğunun içine konur; paneller aynı yere taşınmış
+    olmalıdır. Animasyon kapalıyken yalnız son panel görünür: sonucu o taşımalıdır.
+    """
+    assert slots[0][1] == 0 and abs(slots[-1][2] - period) < 1e-6, "aralıklar 0'da başlayıp döngü sonunda bitmeli"
+
+    def p(t):
+        return pc(max(0.0, min(period, t)) / period * 100)
+
+    loop = "var(--T) linear var(--d0) infinite backwards"
+    out = []
+    last = len(slots) - 1
+    for k, (cls, a, b) in enumerate(slots):
+        if k == 0:
+            rows = (f"0%,{p(b - fade)}%{{opacity:1}}{p(b)}%,{p(period - fade)}%{{opacity:0}}100%{{opacity:1}}"
+                    if last else "0%,100%{opacity:1}")
+        elif k == last:
+            rows = (f"0%,{p(a)}%{{opacity:0}}{p(a + fade)}%,{p(period - 2 * fade)}%{{opacity:1}}"
+                    f"{p(period - fade)}%,100%{{opacity:0}}")
+        else:
+            rows = (f"0%,{p(a)}%{{opacity:0}}{p(a + fade)}%,{p(b - fade)}%{{opacity:1}}"
+                    f"{p(b)}%,100%{{opacity:0}}")
+        base = "" if k == last else "opacity:0;"
+        out.append(f"@keyframes {ns}-sq{k}{{{rows}}}.{ns} .{cls}{{{base}animation:{ns}-sq{k} {loop}}}")
+    return "".join(out)
+
+
 # ------------------------------------------------------------------ zamanlanmış hareketler
 class Moves:
     """Döngü içinde belli bir anda olan küçük hareketler için sınıf ve keyframes üretir.

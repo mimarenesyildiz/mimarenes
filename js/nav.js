@@ -228,10 +228,28 @@
   }
 
   function initVideoAutoplay() {
-    var videos = document.querySelectorAll('video[autoplay]');
+    var videos = document.querySelectorAll('video');
     if (!videos.length) return;
 
-    var videoObserver = new IntersectionObserver(function (entries) {
+    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    // Kaynağı data-src'de bekleyen video, yaklaşınca yüklenir
+    var loadObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var video = entry.target;
+        loadObserver.unobserve(video);
+        var sources = video.querySelectorAll('source[data-src]');
+        if (!sources.length) return;
+        sources.forEach(function (source) {
+          source.src = source.getAttribute('data-src');
+          source.removeAttribute('data-src');
+        });
+        video.load();
+      });
+    }, { rootMargin: '400px 0px' });
+
+    var playObserver = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
           entry.target.play().catch(function () {});
@@ -241,7 +259,19 @@
       });
     }, { threshold: 0.25 });
 
-    videos.forEach(function (v) { videoObserver.observe(v); });
+    videos.forEach(function (video) {
+      loadObserver.observe(video);
+      if (!video.hasAttribute('autoplay')) return;
+      if (reduceMotion) {
+        // Hareket azaltma tercihi: kendiliğinden oynamaz; arka plan videosu sabit kalır,
+        // ötekini ziyaretçi isterse başlatır
+        video.removeAttribute('autoplay');
+        video.pause();
+        if (!video.closest('.site-hero')) video.controls = true;
+        return;
+      }
+      playObserver.observe(video);
+    });
   }
 
   function initDeferredFeatures() {

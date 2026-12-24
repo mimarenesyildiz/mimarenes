@@ -107,7 +107,7 @@
 
       <!-- HEADER ANIMATION -->
       <figure class="motion motion--header" data-motion="/motion/toplukonut-header.svg" role="img"
-        aria-label="On the site plan, Block D is tested in three scenarios among the neighbouring buildings: moving alone raises daylight autonomy from 59.7 to 59.8 percent, rotating to 62.6, rotating and moving together to 66.5. The result is about 250 fewer hours of artificial lighting a year.">
+        aria-label="On the site plan, Block D turns and shifts among the neighbouring buildings from its current position to the layout that gives the best result. Daylight autonomy rises from 59.7 to 66.5 percent, which means about 250 fewer hours of artificial lighting a year.">
         <div class="motion-frame"></div>
       </figure>
       <script src="/js/motion.js"></script>
@@ -331,6 +331,12 @@
         </div>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/toplukonut-scenarios.svg" role="img"
+        aria-label="On the site plan the block plays three scenarios: it is only moved, only rotated, then rotated and moved. Daylight autonomy rises from the current 59.7 to 59.8, 62.6 and 66.5 respectively. The gain bars share one scale and carry the increase at their ends: +0.1, +2.9 and +6.8 points. Rotating is 29 times more effective than moving.">
+        <div class="motion-frame" style="--ar: 1200 / 452; --ar-m: 1200 / 1390;"></div>
+        <figcaption>The three scenarios on one scale. Each cell is 0.1 points: moving gains a single cell, rotating 29. Together they give the highest result.</figcaption>
+      </figure>
+
 
       <!-- COMPARISON CARDS -->
       <div class="comparison reveal">
@@ -381,12 +387,12 @@
         </div>
       </div>
 
-      <figure class="motion motion--block" data-motion="/motion/toplukonut-scenarios.svg" role="img"
-        aria-label="Three small site plans side by side: on the left the block is only moved, in the middle it is rotated, on the right it is rotated and moved. Under each, daylight autonomy rises from the current 59.7 to 59.8, 62.6 and 66.5. The gain bars share one scale: moving gains one cell, rotating 29.">
-        <div class="motion-frame" style="--ar: 1200 / 456; --ar-m: 1200 / 1830;"></div>
-        <figcaption>The three scenarios on one scale. Each cell is 0.1 points: moving gains a single cell, rotating 29. Together they give the highest result.</figcaption>
-      </figure>
 
+      <!-- ========== Animation: evolutionary search ========== -->
+      <figure class="motion motion--block" data-motion="/motion/toplukonut-search.svg" role="img" aria-label="On the left, the site plan: at each iteration a group of candidate placements for Block D is drawn with different orientations and positions; the weak ones fade, new candidates are derived from those that remain, and the fan narrows until it settles on a single placement. On the right, the same candidates as dots: higher means a higher average daylight autonomy; eliminated ones turn into crosses, and the dots climb and close in with every iteration.">
+        <div class="motion-frame" style="--ar: 1200 / 440; --ar-m: 1200 / 960;"></div>
+        <figcaption>At each iteration a group of placements with different orientations and positions is tried: those with the highest average DA₁₅₀ stay (dots), the rest are eliminated (crosses), and new ones are derived from the survivors. The fan narrows until the search settles on a single placement. The drawing is schematic; the numbers of candidates and iterations are illustrative.</figcaption>
+      </figure>
 
       <!-- DATA TABLE -->
       <div class="data-table-wrap reveal">
@@ -456,9 +462,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/toplukonut-floors.svg" role="img"
-        aria-label="On the left a diagram of the six-storey block, on the right the daylight autonomy of each floor. The rings stay at the current value; the dots slide in turn to the values of the move, rotate and rotate + move scenarios. Rotating alone lowers the ground and fifth floors; both together raise every floor, most of all the lower ones.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1520;"></div>
-        <figcaption>The table, floor by floor. Ring: current state, dot: scenario. Moving barely shifts anything, rotating sets the ground and fifth floors back, and the two together move every floor forward.</figcaption>
+        aria-label="The daylight autonomy of the six floors, one below the other on a single scale. The rings stay at the current value; the markers slide in turn to the values of the move, rotate and rotate + move scenarios. A floor that gains gets a filled dot, a floor that loses a left-pointing arrow. Moving sets the ground floor and Floor 1 back, rotating the ground floor and Floor 5; the two together move every floor forward, the lower floors most.">
+        <div class="motion-frame" style="--ar: 1200 / 380; --ar-m: 1200 / 908;"></div>
+        <figcaption>The table, floor by floor. Ring: current state, dot: scenario; a left-pointing arrow marks a floor that falls back. Moving sets the ground floor and Floor 1 back, rotating the ground floor and Floor 5; the two together move every floor forward.</figcaption>
       </figure>
 
 

@@ -107,8 +107,8 @@
 
       <!-- HEADER ANIMATION -->
       <figure class="motion motion--header" data-motion="/motion/maskrcnn-header.svg" role="img"
-        aria-label="The plugin's eight components run left to right as a Grasshopper chain: the environment is installed, labelled images are split into training and validation sets, new images are merged in, a broken annotation is repaired, the model is trained, windows and a door are masked on a facade, results are analyzed and models are compared and exported as CSV, MD and LaTeX.">
-        <div class="motion-frame"></div>
+        aria-label="A labeled facade image passes through a Grasshopper chain made of the plugin's eight components: Environment Setup, Dataset Splitter, Dataset Merger, Dataset Cleaner &amp; Fixer, Model Training, Detection &amp; Inference, Model Analyzer and Model Comparator. The image changes along the chain: the stack of images behind it is split into a training and a validation set, a new image is added to each set, an annotation with a displaced corner is repaired, the model learns from the annotations and then masks and boxes the windows and the door on the same facade by itself; the result is compared with the annotations and the best of the models is selected.">
+        <div class="motion-frame" style="--ar-m: 1200 / 770;"></div>
       </figure>
       <script src="/js/motion.js"></script>
 
@@ -275,9 +275,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/maskrcnn-cleaner.svg" role="img"
-        aria-label="On a labelled façade image and a dataset strip, four annotation errors are found and repaired in turn: the orphaned image without a label is set aside, the vertex outside the frame is pulled back to the frame, the vertices of the self-intersecting polygon are put in order, and the degenerate mask with no area is deleted. Each check is ticked off in the list on the right.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>The Dataset Cleaner checks the annotations before training: the four errors named on this page are found and repaired one by one.</figcaption>
+        aria-label="On a labeled facade image and a dataset strip, four common annotation errors are found and repaired in turn: the orphaned image without annotations is set aside, the polygon whose coordinates run out of bounds is clipped to the image frame, the vertices of the self-intersecting polygon are put in order, and the degenerate mask with no area is deleted. Each error is named on the drawing as it is found and ticked once repaired; at the end the labels are clean and the dataset is ready for training.">
+        <div class="motion-frame" style="--ar: 1200 / 420; --ar-m: 1200 / 872;"></div>
+        <figcaption>The Dataset Cleaner checks the annotations before training: four common annotation errors are found and repaired one by one.</figcaption>
       </figure>
 
       <div class="text-block reveal">

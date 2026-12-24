@@ -9,7 +9,8 @@ sağa kurulur:
   2. Asma katın üstüne cam ofis kutuları oturur; iki çelik merdiven çizilir.
   3. Zemin kat yerleşir: camlı bölme, çekirdek, çift yükseklikli sosyal alan
      ve çıtalı asma tavan.
-  4. Çatı ışıklıklarından giren ışık gün içinde bir yandan öbür yana döner.
+  4. Zemin ve asma kat döşemeleri vurgu renginde iki şerit olarak belirir:
+     başlığın tek iddiası, kullanılabilir alanın neredeyse iki katına çıkması.
 
 Ölçüler kesit çiziminden okundu (birim: çizimin 1280 px genişliğindeki pikseli):
 döşeme ve çatı kotları, ışıklıkların ve çatı düğümlerinin yeri, kutuların ve
@@ -17,17 +18,20 @@ merdivenlerin uçları. Çizim perspektif bir kesit olduğu için çatı çeliğ
 çizimde göründüğü gibi izlendi; ortografik bir yeniden kurgu değildir.
 
 Sayfadan alınan sözler: hangar yaklaşık 1.200 m²; asma kat kullanılabilir alanı
-neredeyse iki katına çıkarıyor (sayfada oran yok, yazı da oran vermez); ışık
-sabah bir taraftan, öğleden sonra öbür taraftan giriyor (yön yazılmaz).
+neredeyse iki katına çıkarıyor (sayfada oran yok, yazı da oran vermez). İki
+şeridin boyu kesitteki boylarıdır: zemin iki duvar arasında, asma kat döşemesi
+kendi boyunda. Kalınlıkları eşittir; karşılaştırılan yalnız uzunluktur.
 
 Varsayım: kolonların ikisi (çekirdeğin iki kenarı) çizimde duvarın içinde
 kaldığı için görünmüyor; döşemenin taşınması için oraya kondu.
 
-Dar ekranda şerit kesitin yarısını gösterir; görüntü kurulumu izleyerek kayar.
+Dar ekranda şerit kesitin yarısını gösterir; görüntü kurulumu izleyerek kayar,
+sonunda bütün kesiti görecek kadar uzaklaşır: iki döşeme şeridi ancak o zaman
+bir arada, gerçek oranlarıyla görünür. Orada yazı kökün dışında durur ki
+görüntüyle birlikte küçülmesin.
 
 Kullanım:  python motion/studyo-balat-header.py     -> motion/studyo-balat-header.svg
 """
-import math
 import os
 import sys
 
@@ -59,13 +63,30 @@ CORE, CORE_DOOR = (565, 840, 396), (650, 688, 404)
 PARTITION = [255, 290, 325, 360]
 ROUND = (203, 428, 25)                               # zemin kattaki yuvarlak pencere
 CANOPY = (873, 1215, 203, 212)                       # sosyal alanın çıtalı asma tavanı
-SUN = [-0.55, -0.28, 0.0, 0.28, 0.55]                # ışığın eğimi: gün içinde bir yandan öbür yana
+FLOOR_X = (WALLS[0][1], WALLS[1][0])                 # zemin döşemesi: iki duvarın iç yüzü arası
 
 # ------------------------------------------------------------------ yerleşim
 W, H = 1200, 420
 SC = 0.89
 OX, OY = 30.0, 372 - SC * GROUND
-MOB_PAN = 265                                        # dar ekranda görünen pencere 630 birim
+SLAB = SC * (DECK_BOT - DECK_TOP)                    # döşeme kalınlığı (birim); zemin şeridi de bu kalınlıkta
+G_TOP = 372 + 1.4                                    # zemin döşemesi zemin çizgisinin hemen altında
+G_BOT = G_TOP + SLAB
+HATCH = (2.4, 6.0)                                   # toprak taraması: döşemenin altından başlar, bu kadar iner
+CAP_Y = 412                                          # alt yazıların taban çizgisi
+MOB_WIN = (285, 915)                                 # dar ekranda görünen pencere: 630 birim
+MOB_PAN = 265
+MOB_K = 0.54                                         # dar ekranda son kare: kesitin tamamı pencereye sığar
+MOB_TX = 600 - MOB_K * (OX + SC * 640)               # kesit pencerenin ortasında
+MOB_TY = 50
+MOB_FL = 15                                          # dar ekranda şerit kalınlığı (birim): uzak görüntüde 4,5 px
+NOTE_X, NOTE_Y, NOTE_DY = MOB_TX + MOB_K * OX, 318, 28   # dar ekran yazısı: minyatürün sol kenarında, iki satır
+# yazı boyları (birim): masaüstü, 921-1100 px, 769-920 px; dar ekranda kökün dışındaki yazı
+FONT = (13.4, 16, 19.2)
+NOTE = 20
+LABEL = ("asma katla kullanılabilir alan neredeyse iki katı", "the mezzanine nearly doubles the usable area")
+LABEL_M = (("asma katla kullanılabilir alan", "the mezzanine nearly doubles"), ("neredeyse iki katı", "the usable area"))
+HANGAR = ("hangar · 1.200 m²", "hangar · 1,200 m²")
 
 
 def X(px):
@@ -85,14 +106,17 @@ def box_d(x0, y0, x1, y1):
 
 
 # ------------------------------------------------------------------ zamanlama (sn)
-T = 17.0
+T = 14.0
 D0 = 2.4
 T_COL = [0.3, 1.2, 2.1, 2.5]
 T_DECK = (0.8, 2.1)                                  # başlangıç, süre
-T_LEFT, T_ST1, T_BOX, T_CORE, T_ST2, T_CAN, T_SOC, T_LABEL = 2.6, 3.0, (3.3, 3.8, 4.3), 4.1, 4.8, 5.2, 5.5, 6.3
-T_SUN, SUN_STEP = 7.1, 0.85
-T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 15.2, 15.6, 15.7, 16.0, 16.4
+T_LEFT, T_ST1, T_BOX, T_CORE, T_ST2, T_CAN, T_SOC = 2.6, 3.0, (3.3, 3.8, 4.3), 4.1, 4.8, 5.2, 5.5
+T_BUILT = T_SOC + 0.8                                # kurulum biter
+T_FLOOR = ((7.0, 0.9), (8.0, 0.8))                   # zemin şeridi, asma kat şeridi: başlangıç, süre
+T_LABEL = 8.9
+T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 12.5, 12.9, 13.0, 13.3, 13.7
 T_PAN = (1.0, 5.6)
+T_ZOOM = (6.1, 6.9)                                  # dar ekranda görüntü bütün kesite uzaklaşır
 
 A = kit.Moves(NS, T, T_RESET)
 p = A.p
@@ -101,7 +125,9 @@ p = A.p
 # ------------------------------------------------------------------ mevcut kabuk
 def shell():
     o = [draw_path("ink", seg(X(-12), Y(GROUND), X(1292), Y(GROUND), 0.4, 0, 0.6), 0.1, 1.0)]
-    hatch = "".join(f"M{f(X(x))} {f(Y(GROUND) + 4)}l-7 9" for x in range(8, 1290, 32))
+    # zemin döşemesi: zemin çizgisinin altında ince bir bant, altında toprak taraması
+    o.append(draw_path("ink h", seg(X(FLOOR_X[0]), G_BOT + 0.8, X(FLOOR_X[1]), G_BOT + 0.8, 0.3, 0, 0.4), 0.4, 1.0))
+    hatch = "".join(f"M{f(X(x))} {f(G_BOT + HATCH[0])}l-5 {f(HATCH[1])}" for x in range(22, FLOOR_X[1] - 4, 32))
     o.append(f'<path class="ink h fade" d="{hatch}" style="--d:.7s"/>')
     for k, (x0, x1) in enumerate(WALLS):               # kesilen duvarlar
         o.append(f'<path class="poche fade" d="{box_d(x0, ROOF_TOP, x1, GROUND)}" style="--d:.3s"/>')
@@ -132,44 +158,9 @@ def shell():
     o.append(f'<path class="solid fade" d="{brackets}{beams}" style="--d:1s"/>')
     slits = "".join(kit.rect_sk(X(a), Y(342), SC * (b - a), SC * 86, 0.3, 1) for a, b in SLITS)
     o.append(f'<path class="ink h fade" d="{slits}" style="--d:1.3s"/>')
-    o.append('<g class="fade" style="--d:1.4s">' + text(X(2), 404, "hangar · 1.200 m²", "cap", "hangar · 1,200 m²") + "</g>")
+    # hareket sarmalayıcıda, dar ekranda gizlenen yazı içinde durur (gizlenen öğenin kendi animasyonu olmasın)
+    o.append('<g class="fade" style="--d:1.4s">' + text(X(FLOOR_X[0]), CAP_Y, HANGAR[0], "cap wide", HANGAR[1]) + "</g>")
     return o
-
-
-# ------------------------------------------------------------------ ışık
-def shafts(s):
-    """Işıklıklardan s eğimiyle giren ışığın aydınlattığı bölgeler (kutu çatısı ve döşeme gölge yapar)."""
-    d = ""
-    for a, b in SKY:
-        cuts = {a, b}
-        for edge, level in ((PIERS[0], BOX_TOP), (PIERS[-1], BOX_TOP), (DECK_X[1], DECK_TOP)):
-            x0 = edge - s * (level - ROOF)             # ışığı tam bu kenardan geçiren başlangıç
-            if a < x0 < b:
-                cuts.add(x0)
-        cuts = sorted(cuts)
-        for u, v in zip(cuts, cuts[1:]):
-            m = (u + v) / 2
-
-            def at(level, x=m):
-                return x + s * (level - ROOF)
-            if PIERS[0] <= at(BOX_TOP) <= PIERS[-1]:
-                level = BOX_TOP
-            elif DECK_X[0] <= at(DECK_TOP) <= DECK_X[1]:
-                level = DECK_TOP
-            else:
-                level = GROUND
-            dx = s * (level - ROOF)
-            d += (f"M{f(X(u))} {f(Y(ROOF))}L{f(X(v))} {f(Y(ROOF))}L{f(X(v + dx))} {f(Y(level))}L{f(X(u + dx))} {f(Y(level))}Z")
-    return d
-
-
-def daylight():
-    o = []
-    for i, s in enumerate(SUN):
-        t = T_SUN + i * SUN_STEP
-        body = f'<path class="sun {A.cls("show", t, 0.4)}" d="{shafts(s)}"/>'
-        o.append(body if i == len(SUN) - 1 else f'<g class="{A.cls("hide", t + SUN_STEP, 0.4)}">{body}</g>')
-    return dyn(*o)
 
 
 # ------------------------------------------------------------------ müdahale
@@ -253,14 +244,30 @@ def ground_floor():
     return [f'<path class="fur {A.cls("show", T_CORE, 0.5)}" d="{core}"/>',
             f'<path class="fur {A.cls("drop", T_CAN, 0.5)}" d="{canopy}"/>',
             f'<path class="fur {A.cls("show", T_SOC, 0.5)}" d="{social}"/>',
-            f'<path class="fur p {A.cls("show", T_SOC + 0.3, 0.5)}" d="{people}"/>',
-            f'<g class="{A.cls("show", T_LABEL, 0.5)}">' + text(X(1278), 404, "asma katla kullanılabilir alan neredeyse iki katı", "cap hot",
-                                                                 "the mezzanine nearly doubles the usable area", ' text-anchor="end"') + "</g>"]
+            f'<path class="fur p {A.cls("show", T_SOC + 0.3, 0.5)}" d="{people}"/>']
+
+
+# ------------------------------------------------------------------ iddia: iki döşeme, iki şerit
+def floors():
+    """Kullanılabilir alan: önce zemin, sonra asma kat döşemesi vurgu renginde boydan boya çekilir."""
+    (t0, d0), (t1, d1) = T_FLOOR
+    yg, ym = (G_TOP + G_BOT) / 2, (Y(DECK_TOP) + Y(DECK_BOT)) / 2
+    return [f'<path class="fl {A.cls("draw", t0, d0)}" pathLength="1" d="M{f(X(FLOOR_X[0]))} {f(yg)}H{f(X(FLOOR_X[1]))}"/>',
+            f'<path class="fl {A.cls("draw", t1, d1)}" pathLength="1" d="M{f(X(DECK_X[0]))} {f(ym)}H{f(X(DECK_X[1]))}"/>',
+            f'<g class="{A.cls("show", T_LABEL, 0.5)}">' + text(X(FLOOR_X[1]), CAP_Y, LABEL[0], "cap hot wide", LABEL[1], ' text-anchor="end"') + "</g>"]
+
+
+def note():
+    """Dar ekranın yazısı: kökün dışında durur, görüntü uzaklaşınca küçülmez."""
+    rows = "".join(text(NOTE_X, NOTE_Y + k * NOTE_DY, tr, "note", en) for k, (tr, en) in enumerate(LABEL_M))
+    return dyn(f'<g class="{A.cls("show", T_LABEL, 0.5)}">{rows}</g>')
 
 
 # ------------------------------------------------------------------ stil
 def css():
     loop = "var(--T) linear var(--d0) infinite backwards"
+    ease = "cubic-bezier(.6,0,.3,1)"
+    far = f"translate({pc(MOB_TX)}px,{MOB_TY}px) scale({MOB_K})"
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
@@ -272,33 +279,53 @@ def css():
 .{NS} .sr.b{{stroke-width:2.4}}
 .{NS} .sr.t{{stroke-width:1}}
 .{NS} .fur.p{{stroke:var(--ink);stroke-width:1.5}}
-.{NS} .sun{{fill:var(--hot);fill-opacity:.15}}
-.{NS} .cap{{font-size:12px;fill:var(--ink3)}}
-.{NS} .cap.hot{{fill:var(--hot)}}
+.{NS} .fl{{fill:none;stroke:var(--hot);stroke-width:{pc(SLAB)};stroke-linecap:butt}}
+.{NS} .cap{{font-size:{pc(FONT[0])}px;fill:var(--ink3)}}
+.{NS} .cap.hot,.{NS} .note{{fill:var(--hot)}}
 {A.base_css()}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
 @keyframes {NS}-dip{{0%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}{p(T_UP1)}%,100%{{opacity:1}}}}
-@keyframes {NS}-pan{{0%,{p(T_PAN[0])}%{{transform:translateX({MOB_PAN}px)}}{p(T_PAN[1])}%,{p(T_DIP0)}%{{transform:translateX(-{MOB_PAN}px);animation-timing-function:cubic-bezier(.6,0,.3,1)}}{p(T_UP0)}%,100%{{transform:translateX({MOB_PAN}px)}}}}
+@keyframes {NS}-cam{{0%,{p(T_PAN[0])}%{{transform:translate({MOB_PAN}px,0px) scale(1)}}{p(T_PAN[1])}%,{p(T_ZOOM[0])}%{{transform:translate(-{MOB_PAN}px,0px) scale(1);animation-timing-function:{ease}}}{p(T_ZOOM[1])}%,{p(T_DIP0)}%{{transform:{far};animation-timing-function:{ease}}}{p(T_UP0)}%,100%{{transform:translate({MOB_PAN}px,0px) scale(1)}}}}
 {A.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .cap{{font-size:14.5px}}}}
-@media (max-width:768px){{.{NS} .root{{transform:translateX(-{MOB_PAN}px);animation:{NS}-pan {loop}}}{kit.base_css_mobile(NS)}.{NS} .strut{{stroke-width:3.2}}.{NS} .st{{stroke-width:4}}.{NS} .gl{{stroke-width:1.7}}.{NS} .gl.b{{stroke-width:2.5}}.{NS} .sr{{stroke-width:1.8}}.{NS} .sr.b{{stroke-width:3}}.{NS} .sr.t{{stroke-width:1.4}}.{NS} .cap{{font-size:17px}}}}
+@media (min-width:769px){{.{NS} .note{{display:none}}}}
+@media (min-width:921px) and (max-width:1100px){{.{NS} .cap{{font-size:{pc(FONT[1])}px}}}}
+@media (min-width:769px) and (max-width:920px){{.{NS} .cap{{font-size:{pc(FONT[2])}px}}}}
+@media (max-width:768px){{.{NS} .root{{transform:{far};animation:{NS}-cam {loop}}}{kit.base_css_mobile(NS)}.{NS} .strut{{stroke-width:3.2}}.{NS} .st{{stroke-width:4}}.{NS} .gl{{stroke-width:1.7}}.{NS} .gl.b{{stroke-width:2.5}}.{NS} .sr{{stroke-width:1.8}}.{NS} .sr.b{{stroke-width:3}}.{NS} .sr.t{{stroke-width:1.4}}.{NS} .fl{{stroke-width:{pc(MOB_FL)}}}.{NS} .wide{{display:none}}{kit.phone_fonts(NS, {"note": NOTE}, MOB_WIN[1] - MOB_WIN[0])}}}
 """.strip()
 
 
 # ------------------------------------------------------------------ çizim
 def build():
     o = shell()
-    o.append(daylight())
-    o.append(dyn(*mezzanine(), *left_side(), stair(*STAIR1, T_ST1), *boxes(), stair(*STAIR2, T_ST2), *ground_floor()))
+    o.append(dyn(*mezzanine(), *left_side(), stair(*STAIR1, T_ST1), *boxes(), stair(*STAIR2, T_ST2), *ground_floor(), *floors()))
+    over = note()
     # stil en son yazılır: hareket sınıfları gövde üretilirken kaydedilir
-    return "\n".join([kit.svg_open(NS, W, H, "xMidYMid slice"), f"<style>{css()}</style>", '<g class="root">'] + o + ["</g></svg>"])
+    return "\n".join([kit.svg_open(NS, W, H, "xMidYMid slice"), f"<style>{css()}</style>", '<g class="root">'] + o + ["</g>", over, "</svg>"])
 
 
 def check():
     assert X(0) >= 20 and X(1280) <= W - 20 and Y(ROOF_TOP) > 20 and Y(GROUND) < H - 40
     assert all(DECK_X[0] <= c <= DECK_X[1] for c in COLS) and PIERS[0] > DECK_X[0] and PIERS[-1] <= DECK_X[1]
     assert all(a < b for a, b in SKY) and all(SKY[i][1] < SKY[i + 1][0] for i in range(len(SKY) - 1))
-    assert T_BOX[-1] + 0.5 < T_LABEL < T_SUN and T_SUN + len(SUN) * SUN_STEP + 2 < T_DIP0
+    # iki şerit: zemin iki duvar arasında, asma kat döşemesi kendi boyunda; ikincisi birincinin "neredeyse" tamamı değil, çoğu
+    deck, floor = DECK_X[1] - DECK_X[0], FLOOR_X[1] - FLOOR_X[0]
+    assert DECK_X[0] == FLOOR_X[0] and 0.6 < deck / floor < 1.0
+    assert G_BOT + sum(HATCH) + 5 <= CAP_Y - FONT[2] * 0.76 and CAP_Y + FONT[2] * 0.25 < H      # en büyük yazı taramaya değmez
+    # sıra: kurulum biter, zemin şeridi, asma kat şeridi, yazı, bekleme
+    (t0, d0), (t1, d1) = T_FLOOR
+    assert T_BUILT <= t0 and t0 + d0 <= t1 and t1 + d1 <= T_LABEL and T_LABEL + 0.5 + 2.5 <= T_DIP0 < T_DIP1 < T_RESET < T_UP0 < T_UP1 < T
+    assert 12 <= T <= 18
+    # yazı: masaüstünde en dar çerçevede (1101 px) ve iki ara dilimin başında 11 px'in altına inmez; iki alt yazı çakışmaz
+    for k, vw in ((0, 1101), (1, 921), (2, 769)):
+        assert FONT[k] * 0.9 * vw / W >= 10.95, (k, vw)
+        for i in (0, 1):
+            assert (len(HANGAR[i]) + len(LABEL[i])) * 0.62 * FONT[k] + 40 <= X(FLOOR_X[1]) - X(FLOOR_X[0]), (k, i)
+    # dar ekran: uzak görüntüde kesitin tamamı ve yazı pencerenin içinde
+    lo, hi = MOB_WIN
+    assert T_PAN[1] <= T_ZOOM[0] < T_ZOOM[1] <= T_FLOOR[0][0]
+    assert lo + 4 <= MOB_TX + MOB_K * X(0) and MOB_TX + MOB_K * X(1280) <= hi - 4 and MOB_TY + MOB_K * Y(ROOF_TOP) >= 24
+    assert MOB_TY + MOB_K * (G_BOT + 12) + NOTE * 0.9 <= NOTE_Y and NOTE_Y + (len(LABEL_M) - 1) * NOTE_DY + NOTE * 0.3 <= H - 24
+    assert all(NOTE_X + len(t) * 0.62 * NOTE <= hi - 6 for row in LABEL_M for t in row)
     for x, t in ((COLS[0], T_COL[0]), (COLS[-1], T_COL[-1]), (PIERS[1], T_BOX[0]), (PIERS[3], T_BOX[2]), (STAIR2[0][0], T_ST2)):
         # dar ekranda kurulan parça o anda görünen pencerede (kenarından en çok 40 birim taşabilir)
         k = min(1.0, max(0.0, (t - T_PAN[0]) / (T_PAN[1] - T_PAN[0])))

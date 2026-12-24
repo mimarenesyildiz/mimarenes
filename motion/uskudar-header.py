@@ -6,10 +6,14 @@ birleşir: kıyı ve yollar, ağaçlandırılabilir alan, önerilen kamusal alan
 tanımlı yollar, metro çıkışları, çıkışların önündeki noktalar ve seçilen ana
 noktalar. Sonra optimizasyon oynar:
 
-  1. Metro çıkışı noktalarından ana noktalara görüş çizgileri çekilir.
+  1. Metro çıkışı noktalarından ana noktalara görüş çizgileri çekilir;
+     görünürlük göstergesi çizgilerle birlikte dolar.
   2. Ağaçlar aralığın üst ucuna kadar dikilir (224). Araya giren ağaç görüş
-     çizgisini keser; kesilen çizgi söner.
-  3. Çözücü seyreltir: 45 ağaç, yarı boyutta kalır; çizgiler yeniden açılır.
+     çizgisini keser; kesilen çizgi söner. Görünürlük göstergesi o anda düşer,
+     yanındaki gölge göstergesi ağaçlarla birlikte yükselir: ağaç yalnız
+     görüşü kesen bir şey değildir, gölgeyi de o verir.
+  3. Çözücü seyreltir: 45 ağaç, yarı boyutta kalır; çizgiler yeniden açılır,
+     görünürlük 221'e çıkar, gölge azalır ama sıfıra inmez.
 
 Sağdaki sayılar sayfadakilerdir: ağaç aralığı 43 – 224, sonuç 45 ağaç ve 0,5
 boyut çarpanı; görünürlük 74 – 244 aralığında 221.
@@ -22,6 +26,13 @@ Sayfada yazmadığı için sayı verilmeden gösterilenler:
     görüş açısının hangi çiftler olduğu yazmadığı için çizgi sayısı yazılmaz.
   - Yoğun durumda ağaç boyutu aralığın ortasındadır (1,0); sonda 0,5.
   - Sonda 28 çizgiden 25'i açık kalır (221 / 244 oranına en yakın tam sayı).
+  - Görünürlük göstergesinin ara konumları: haritada o an açık olan çizgi
+    sayısından türetilir (hiç çizgi yokken 74 ucu, 25 çizgide 221, 28 çizgide
+    244 ucu). Yalnız 74, 244 ve 221 sayfanın sayılarıdır; ara konumlara sayı
+    yazılmaz.
+  - Gölge göstergesi sayısızdır ve bir simülasyon sonucu değildir: çizimdeki
+    ağaç taçlarının toplam alanının, 224 ağaçlı yoğun duruma oranıdır. Çözümün
+    termal konfor değeri sayfada olmadığı için konfor ölçeği çizilmez.
 
 Geometri motion/uskudar-header.json dosyasındadır (görsellerden ölçüldü).
 
@@ -55,7 +66,11 @@ SC = 1.1                       # harita pikseli (yaklaşık 1 m) -> çizim birim
 OX, OY = 144.0, -32.1          # haritanın sol üst köşesi
 MOB_SHIFT = 285 - (OX + 2 * SC)        # dar ekranda harita şeridi doldurur (görünen x: 285 – 915)
 CX = 822                       # sağdaki sayı sütununun sol kenarı
-BAR_X0, BAR_LEN, BAR_Y = CX + 2, 220, 258
+BAR_X0, BAR_LEN = CX + 2, 220  # iki göstergenin ortak sol ucu ve boyu
+CNT_Y, VIS_Y, SHD_Y = 152, 228, 304    # sayacın taban çizgisi; görünürlük ve gölge göstergelerinin ekseni
+# dar ekranda sayaç ve göstergeler suyun üstüne taşınır (görünen koordinatlar)
+MOB_X, MOB_CNT_Y, MOB_VIS_Y, MOB_SHD_Y = 306, 58, 112, 160
+MOB_W = H * 3 / 2              # dar ekranda görünen genişlik (çerçeve 3 / 2, kırpılarak doldurur)
 
 
 def X(px):
@@ -90,6 +105,7 @@ T_OUT0, OUT_STEP, POP_OUT, SHRINK = 7.5, 0.2, 0.28, 0.5
 JIT = (0.0, 0.07, 0.14, 0.21)                                # dalga içinde küçük gecikmeler
 T_RES = T_OUT0 + NW * OUT_STEP + 0.6
 T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 15.1, 15.5, 15.56, 15.9, 16.3
+G_RAMP = 0.25                                                # göstergenin bir olaya yanıt süresi
 
 
 def p(t):
@@ -244,6 +260,80 @@ def t_out(tree):
     return T_OUT0 + tree["w"] * OUT_STEP + JIT[tree["j"]]
 
 
+def t_drawn(i):
+    """i. görüş çizgisinin çekilmeye başladığı an."""
+    return T_LN0 + LINES[i][0] * LN_STEP + LINES[i][1] * LN_SUB
+
+
+def t_block(i):
+    """i. çizgiyi kesen ilk ağacın geldiği an (kesen ağaç yoksa None)."""
+    return min(t_in(TREES[j]) for j in DENSE[i]) + POP_IN / 2 if DENSE[i] else None
+
+
+def t_clear(i):
+    """i. çizgiyi kesen son ağacın çekildiği an (çizgi sonda da kapalıysa None)."""
+    if not DENSE[i] or i in SHUT:
+        return None
+    return max(t_out(TREES[j]) + (SHRINK * 0.7 if j in KEEP else POP_OUT * 0.7) for j in DENSE[i])
+
+
+# ------------------------------------------------------------------ göstergeler
+def vis_of(n):
+    """Haritada n çizgi açıkken görünürlük göstergesinin değeri (0 -> 74, N_OPEN -> 221, hepsi -> 244)."""
+    if n <= N_OPEN:
+        return VIS_MIN + (VIS_OPT - VIS_MIN) * n / N_OPEN
+    return VIS_OPT + (VIS_MAX - VIS_OPT) * (n - N_OPEN) / (len(LINES) - N_OPEN)
+
+
+def vis_frac(n):
+    return (vis_of(n) - VIS_MIN) / (VIS_MAX - VIS_MIN)
+
+
+def vis_track():
+    """Görünürlük göstergesi: (an, doluluk) noktaları. Çizgi çekilince artar, kesilince düşer, açılınca yine artar."""
+    events = []
+    for i in range(len(LINES)):
+        events.append((t_drawn(i) + LN_DUR, 1))
+        if t_block(i) is not None:
+            events.append((t_block(i), -1))
+        if t_clear(i) is not None:
+            events.append((t_clear(i), 1))
+    events.sort()
+    pts, n, k = [], 0, 0
+    while k < len(events):
+        t, n0 = events[k][0], n
+        while k < len(events) and events[k][0] - t < 0.02:        # aynı ana düşenler tek adım
+            n += events[k][1]
+            k += 1
+        nxt = events[k][0] if k < len(events) else t + G_RAMP
+        pts.append((t, vis_frac(n0)))
+        pts.append((min(t + G_RAMP, max(nxt - 0.001, t + 0.02)), vis_frac(n)))
+    return pts, n
+
+
+def crown(i, scale=1.0):
+    """i. ağacın tacının alanı (birimsiz; yalnız oran için)."""
+    return (TREES[i]["m"] * scale) ** 2
+
+
+def shade_track():
+    """Gölge göstergesi: (an, doluluk) noktaları. Doluluk = çizimdeki taç alanı / yoğun durumdaki taç alanı."""
+    full = sum(crown(i) for i in range(len(TREES)))
+    pts, a = [(T_IN0, 0.0)], 0.0
+    for w in range(NW):
+        a += sum(crown(i) for i, t in enumerate(TREES) if t["w"] == w)
+        pts.append((T_IN0 + (w + 1) * IN_STEP, a / full))
+    pts.append((T_OUT0, a / full))
+    for w in range(NW):
+        a -= sum(crown(i) - (crown(i, SIZE_OPT) if i in KEEP else 0.0) for i, t in enumerate(TREES) if t["w"] == w)
+        pts.append((T_OUT0 + (w + 1) * OUT_STEP, a / full))
+    return pts, a / full
+
+
+VIS_PTS, N_END = vis_track()
+SHD_PTS, SHADE_END = shade_track()
+
+
 # ------------------------------------------------------------------ parçalar
 def poly_d(points, r=0.0):
     return "M" + "L".join(f"{f(kit.jit(X(x), r))} {f(kit.jit(Y(y), r))}" for x, y in points) + "Z"
@@ -325,21 +415,36 @@ def markers():
     return o
 
 
+def gauge(y, fill, head):
+    """Bir göstergenin hareketli kısmı: soldan dolan vurgu şeridi ve ucundaki çentik.
+
+    Uç yuvarlak bir düğme değil ince bir çentiktir: şerit çok kısayken de (sonda gölge) görünür kalır.
+    """
+    return (f'<g class="gin"><rect class="gf {fill}" x="{BAR_X0}" y="{f(y - 3)}" width="{BAR_LEN}" height="6"/>'
+            f'<path class="gh {head}" d="M{BAR_X0} {y - 8}V{y + 8}"/></g>')
+
+
 def column():
-    """Sağda: ağaç sayacı ve görünürlük ölçeği."""
-    vx = BAR_X0 + BAR_LEN * (VIS_OPT - VIS_MIN) / (VIS_MAX - VIS_MIN)
+    """Sağda: ağaç sayacı, görünürlük ölçeği ve sayısız gölge göstergesi."""
+    vx = BAR_X0 + BAR_LEN * vis_frac(N_END)
     o = ['<g class="col">', '<g class="cnt">']
-    o.append(f'<g class="dyn"><text class="hd" x="{CX + 98}" y="176" text-anchor="end" data-count="">{TREES_OPT}</text></g>')
-    o.append('<g class="hl fade" style="--d:1s">' + text(CX + 110, 154, "ağaç", "hlt", "trees")
-             + text(CX + 110, 174, f"aralık {TREES_MIN} – {TREES_MAX}", "rng", f"range {TREES_MIN} – {TREES_MAX}") + "</g>")
-    o.append('</g><g class="bar">')
-    o.append(text(BAR_X0 - 2, BAR_Y - 22, "görünürlük", "cap fade", "visibility", ' style="--d:1.1s"'))
-    o.append(draw_path("ink", seg(BAR_X0, BAR_Y, BAR_X0 + BAR_LEN, BAR_Y, 0.3, 0, 0.5), 1.1, 0.7))
+    o.append(f'<g class="dyn"><text class="hd" x="{CX + 98}" y="{CNT_Y}" text-anchor="end" data-count="">{TREES_OPT}</text></g>')
+    o.append('<g class="hl fade" style="--d:1s">' + text(CX + 110, CNT_Y - 22, "ağaç", "hlt", "trees")
+             + text(CX + 110, CNT_Y - 2, f"aralık {TREES_MIN} – {TREES_MAX}", "rng", f"range {TREES_MIN} – {TREES_MAX}") + "</g>")
+    # görünürlük: sayfadaki 74 – 244 ölçeği; sonuç 221
+    o.append('</g><g class="gv">')
+    o.append(text(BAR_X0 - 2, VIS_Y - 20, "görünürlük", "cap fade", "visibility", ' style="--d:1.1s"'))
+    o.append(draw_path("ink", seg(BAR_X0, VIS_Y, BAR_X0 + BAR_LEN, VIS_Y, 0.3, 0, 0.5), 1.1, 0.7))
     for x, v in ((BAR_X0, VIS_MIN), (BAR_X0 + BAR_LEN, VIS_MAX)):
-        o.append(f'<path class="tk fade" d="M{x} {BAR_Y - 5}V{BAR_Y + 5}" style="--d:1.4s"/>')
-        o.append(text(x, BAR_Y + 20, str(v), "ax fade", None, ' text-anchor="middle" style="--d:1.4s"'))
-    o.append(f'<g class="dyn"><g class="res"><circle class="rd" cx="{f(vx)}" cy="{BAR_Y}" r="6.5"/>'
-             + text(vx, BAR_Y - 15, str(VIS_OPT), "rv", None, ' text-anchor="middle"') + "</g></g>")
+        o.append(f'<path class="tk fade" d="M{x} {VIS_Y - 5}V{VIS_Y + 5}" style="--d:1.4s"/>')
+        o.append(text(x, VIS_Y + 26, str(v), "ax fade", None, ' text-anchor="middle" style="--d:1.4s"'))
+    o.append('<g class="dyn">' + gauge(VIS_Y, "vf", "vd")
+             + '<g class="res">' + text(vx, VIS_Y - 15, str(VIS_OPT), "rv", None, ' text-anchor="middle"') + "</g></g>")
+    # gölge: sayısız; ölçek ucu da yazılmaz
+    o.append('</g><g class="gs">')
+    o.append(text(BAR_X0 - 2, SHD_Y - 20, "gölge", "cap fade", "shade", ' style="--d:1.2s"'))
+    o.append(f'<path class="trk fade" d="M{BAR_X0} {SHD_Y}H{BAR_X0 + BAR_LEN}" style="--d:1.2s"/>')
+    o.append('<g class="dyn">' + gauge(SHD_Y, "sf", "sd") + "</g>")
     o.append("</g></g>")
     return o
 
@@ -364,21 +469,32 @@ def keyframes():
                       f"{R1}%,100%{{transform:scale(0);fill-opacity:.28}}"))
     # görüş çizgileri: çekilir; kesen ilk ağaç gelince söner, kesen son ağaç gidince yeniden açılır
     on, off = ".85", ".13"
-    for i, (mi, ki, _, _) in enumerate(LINES):
-        td = T_LN0 + mi * LN_STEP + ki * LN_SUB
+    for i in range(len(LINES)):
+        td, tb, tc = t_drawn(i), t_block(i), t_clear(i)
         rows = [f"0%,{p(td)}%{{stroke-dashoffset:1.01;opacity:{on};animation-timing-function:cubic-bezier(.45,0,.2,1)}}",
                 f"{p(td + LN_DUR)}%{{stroke-dashoffset:0;opacity:{on}}}"]
         last = on
-        if DENSE[i]:
-            tb = min(t_in(TREES[j]) for j in DENSE[i]) + POP_IN / 2
+        if tb is not None:
             rows += [f"{p(tb)}%{{stroke-dashoffset:0;opacity:{on}}}", f"{p(tb + 0.25)}%{{stroke-dashoffset:0;opacity:{off}}}"]
             last = off
-            if i not in SHUT:
-                tc = max(t_out(TREES[j]) + (SHRINK * 0.7 if j in KEEP else POP_OUT * 0.7) for j in DENSE[i])
+            if tc is not None:
                 rows += [f"{p(tc)}%{{stroke-dashoffset:0;opacity:{off}}}", f"{p(tc + 0.3)}%{{stroke-dashoffset:0;opacity:{on}}}"]
                 last = on
         rows += [f"{R0}%{{stroke-dashoffset:0;opacity:{last}}}", f"{R1}%,100%{{stroke-dashoffset:1.01;opacity:{on}}}"]
         out.append(kf(f"l{i}", *rows))
+    # göstergeler: şerit soldan dolar (scaleX), ucundaki nokta onunla yürür (translateX)
+    for name, pts, start in (("v", VIS_PTS, 0.0), ("s", SHD_PTS, 0.0)):
+        t0, end = pts[0][0], pts[-1][1]
+        fill = [f"0%,{p(t0)}%{{transform:scaleX({pc(start)})}}"]
+        head = [f"0%,{p(t0)}%{{transform:translateX({pc(start * BAR_LEN)}px)}}"]
+        for t, v in pts[1:]:
+            fill.append(f"{p(t)}%{{transform:scaleX({pc(v)})}}")
+            head.append(f"{p(t)}%{{transform:translateX({pc(v * BAR_LEN)}px)}}")
+        fill += [f"{R0}%{{transform:scaleX({pc(end)})}}", f"{R1}%,100%{{transform:scaleX({pc(start)})}}"]
+        head += [f"{R0}%{{transform:translateX({pc(end * BAR_LEN)}px)}}", f"{R1}%,100%{{transform:translateX({pc(start * BAR_LEN)}px)}}"]
+        out.append(kf(f"{name}f", *fill))
+        out.append(kf(f"{name}d", *head))
+    out.append(kf("gin", f"0%,{p(T_LN0)}%{{opacity:0}}", f"{p(T_LN0 + 0.4)}%,{R0}%{{opacity:1}}", f"{R1}%,100%{{opacity:0}}"))
     # sayaç: o anda haritada duran ağaç sayısı
     per_wave = [sum(1 for t in TREES if t["w"] == w) for w in range(NW)]
     gone = [sum(1 for i, t in enumerate(TREES) if t["w"] == w and i not in KEEP) for w in range(NW)]
@@ -403,8 +519,14 @@ def css():
     waves = "".join(f".{NS} .w{w}{{animation:{NS}-d{w} {tloop}}}.{NS} .f.w{w}{{animation-name:{NS}-f{w}}}" for w in range(NW))
     jit = "".join(f".{NS} .j{k}{{--j:{pc(v)}s}}" for k, v in enumerate(JIT) if v)
     lines = "".join(f".{NS} .l{i}{{animation:{NS}-l{i} {loop}}}" for i in range(len(LINES)))
-    cnt_x = 397 - (CX + 98) - MOB_SHIFT                # dar ekranda sayaç suyun üstüne taşınır
-    bar_x = 306 - BAR_X0 - MOB_SHIFT
+    vis_end, shd_end = vis_frac(N_END), SHADE_END
+    # dar ekranda sayaç ve iki gösterge suyun üstüne taşınır; kök zaten MOB_SHIFT kadar kaymıştır
+    cnt_x = MOB_X + 86 - (CX + 98) - MOB_SHIFT
+    bar_x = MOB_X - BAR_X0 - MOB_SHIFT
+    mid = {"ax": 16.5, "cap": 16.5, "hlt": 18, "rng": 16.5, "rv": 20}      # 901 – 1100 px
+    low = {"ax": 19.5, "cap": 19.5, "hlt": 20, "rng": 19.5, "rv": 22}      # 769 – 900 px
+    fonts = lambda sizes: "".join(f".{NS} .{c}{{font-size:{pc(s)}px}}" for c, s in sizes.items())   # noqa: E731
+    phone = kit.phone_fonts(NS, {"cap": 20, "hlt": 22, "rv": 23, "hd": 50}, MOB_W)
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
@@ -421,12 +543,19 @@ def css():
 .{NS} .t{{fill:var(--hot);fill-opacity:.28;transform-box:fill-box;transform-origin:50% 50%;transform:scale(0)}}
 .{NS} .t.f{{transform:scale(calc(var(--k,1)*{SIZE_OPT}));fill-opacity:.92}}
 .{NS} .tk{{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round}}
-.{NS} .ax{{font-size:12px;fill:var(--ink3)}}
-.{NS} .cap{{font-size:13px;fill:var(--ink3)}}
+.{NS} .trk{{fill:none;stroke:var(--ink3);stroke-width:1.2;stroke-dasharray:1.5 5;stroke-linecap:round}}
+.{NS} .ax{{font-size:13.5px;fill:var(--ink3)}}
+.{NS} .cap{{font-size:14px;fill:var(--ink2)}}
 .{NS} .hd{{font-size:54px;font-weight:600;fill:var(--hot);--motion-count:{TREES_OPT};animation:{NS}-cnt {loop}}}
 .{NS} .hlt{{font-size:15px;fill:var(--ink2)}}
-.{NS} .rng{{font-size:13px;fill:var(--ink3)}}
-.{NS} .rd{{fill:var(--hot);stroke:var(--paper);stroke-width:2}}
+.{NS} .rng{{font-size:13.5px;fill:var(--ink3)}}
+.{NS} .gf{{fill:var(--hot);transform-box:fill-box;transform-origin:0 50%}}
+.{NS} .vf{{transform:scaleX({pc(vis_end)});animation:{NS}-vf {loop}}}
+.{NS} .sf{{transform:scaleX({pc(shd_end)});animation:{NS}-sf {loop}}}
+.{NS} .gh{{fill:none;stroke:var(--hot);stroke-width:2.6;stroke-linecap:round}}
+.{NS} .vd{{transform:translateX({pc(vis_end * BAR_LEN)}px);animation:{NS}-vd {loop}}}
+.{NS} .sd{{transform:translateX({pc(shd_end * BAR_LEN)}px);animation:{NS}-sd {loop}}}
+.{NS} .gin{{animation:{NS}-gin {loop}}}
 .{NS} .rv{{font-size:17px;font-weight:600;fill:var(--hot)}}
 .{NS} .res{{animation:{NS}-res {loop}}}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
@@ -434,8 +563,9 @@ def css():
 {jit}
 {lines}
 {keyframes()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .ax{{font-size:15px}}.{NS} .cap{{font-size:16px}}.{NS} .hlt{{font-size:18px}}.{NS} .rng{{font-size:15px}}.{NS} .rv{{font-size:20px}}}}
-@media (max-width:768px){{.{NS}{{--k:{K_MOB}}}.{NS} .root{{transform:translateX({pc(MOB_SHIFT)}px)}}.{NS} .cnt{{transform:translate({pc(cnt_x)}px,-112px)}}.{NS} .bar{{transform:translate({pc(bar_x)}px,-128px)}}.{NS} .hl{{transform:translateY(20px)}}.{NS} .rng,.{NS} .wv{{display:none}}{kit.base_css_mobile(NS)}.{NS} .zone{{stroke-width:1.5}}.{NS} .pub{{stroke-width:1.8}}.{NS} .pth{{stroke-width:1.5}}.{NS} .ex{{stroke-width:1.8}}.{NS} .vl{{stroke-width:1.7}}.{NS} .kr{{stroke-width:2.8}}.{NS} .tk{{stroke-width:1.9}}.{NS} .ax{{font-size:18px}}.{NS} .cap{{font-size:19px}}.{NS} .hlt{{font-size:22px}}.{NS} .rv{{font-size:23px}}}}
+@media (min-width:901px) and (max-width:1100px){{{fonts(mid)}}}
+@media (min-width:769px) and (max-width:900px){{{fonts(low)}}}
+@media (max-width:768px){{.{NS}{{--k:{K_MOB}}}.{NS} .root{{transform:translateX({pc(MOB_SHIFT)}px)}}.{NS} .cnt{{transform:translate({pc(cnt_x)}px,{pc(MOB_CNT_Y - CNT_Y)}px)}}.{NS} .gv{{transform:translate({pc(bar_x)}px,{pc(MOB_VIS_Y - VIS_Y)}px)}}.{NS} .gs{{transform:translate({pc(bar_x)}px,{pc(MOB_SHD_Y - SHD_Y)}px)}}.{NS} .hl{{transform:translateY(22px)}}.{NS} .rng,.{NS} .wv,.{NS} .ax{{display:none}}{kit.base_css_mobile(NS)}.{NS} .zone{{stroke-width:1.5}}.{NS} .pub{{stroke-width:1.8}}.{NS} .pth{{stroke-width:1.5}}.{NS} .ex{{stroke-width:1.8}}.{NS} .vl{{stroke-width:1.7}}.{NS} .kr{{stroke-width:2.8}}.{NS} .tk{{stroke-width:1.9}}.{NS} .trk{{stroke-width:1.7}}.{NS} .gh{{stroke-width:3.6}}{phone}}}
 """.strip()
 
 
@@ -464,8 +594,24 @@ def check():
     assert max(t_in(t) for t in TREES) + POP_IN < T_OUT0 and max(t_out(t) for t in TREES) + SHRINK < T_RES + 0.4
     assert T_DIP1 <= T_RESET and T_RESET + max(JIT) <= T_UP0           # sıfırlama görünmezken olur
     assert T_LN0 + (len(METRO) - 1) * LN_STEP + (len(KEYS) - 1) * LN_SUB + LN_DUR < T_IN0
+    # göstergeler çizimi okur: sonda açık çizgi sayısı ve 221; arada sayfanın ölçeğinin dışına çıkmaz
+    assert N_END == N_OPEN and abs(vis_of(N_END) - VIS_OPT) < 1e-9
+    assert vis_of(0) == VIS_MIN and vis_of(len(LINES)) == VIS_MAX
+    assert all(a[0] <= b[0] for a, b in zip(VIS_PTS, VIS_PTS[1:])) and all(-1e-9 <= v <= 1 + 1e-9 for _, v in VIS_PTS)
+    assert max(v for _, v in VIS_PTS) == 1.0                           # bütün çizgiler çekilince ölçeğin üst ucu
+    low = min(v for t, v in VIS_PTS if T_IN0 < t < T_OUT0)             # ağaçlar dikilince düşer
+    assert low < 0.2 < vis_frac(N_END)
+    assert all(a[0] < b[0] for a, b in zip(SHD_PTS, SHD_PTS[1:])) and abs(max(v for _, v in SHD_PTS) - 1.0) < 1e-9
+    assert 0.02 < SHADE_END < 0.2                                      # sonda gölge azalır ama sıfıra inmez
+    assert VIS_PTS[-1][0] < T_RES + 0.4 and SHD_PTS[-1][0] < T_RES + 0.4
+    # sütun çerçeveye sığar; dar ekranda taşınan parçalar görünen şeridin içindedir
+    assert CNT_Y - 54 > 0 and SHD_Y + 10 < H and BAR_X0 + BAR_LEN + 10 < W
+    left = (W - MOB_W) / 2
+    assert left + 12 < MOB_X - 4 and MOB_X + BAR_LEN + 10 < left + MOB_W and MOB_CNT_Y - 40 > 0
+    assert MOB_CNT_Y + 14 < MOB_VIS_Y - 36 and MOB_VIS_Y + 10 < MOB_SHD_Y - 36
     print(f"ağaç {len(TREES)} (aralık {SPACING:.2f} px), kalan {len(KEEP)}; çizgi {len(LINES)}, "
-          f"yoğunken kesilen {sum(1 for s in DENSE if s)}, sonda açık {N_OPEN}")
+          f"yoğunken kesilen {sum(1 for s in DENSE if s)}, sonda açık {N_OPEN}; "
+          f"gösterge: görünürlük en az %{low * 100:.0f}, sonda %{vis_frac(N_END) * 100:.0f}; gölge sonda %{SHADE_END * 100:.1f}")
 
 
 if __name__ == "__main__":

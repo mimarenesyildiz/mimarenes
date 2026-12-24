@@ -168,7 +168,7 @@
 
       <!-- BAŞLIK ANİMASYONU -->
       <figure class="motion motion--header" data-motion="/motion/geovisionai-header.svg" role="img"
-        aria-label="Taranmış bir oda altı yüzeyine açılıyor, pencereler ve kapı maskeleniyor, sonra yüzeyler temiz çizgili üç boyutlu bir model olarak yeniden kapanıyor.">
+        aria-label="Solda taranmış odanın kaba mesh'i duruyor. Altı yüzeyi ondan ayrılıp ortada birer görünüş oluyor; pencereler ve kapı maskeleniyor. Maskelerden çıkan temiz çizgiler sağda üç boyutlu modele kapanıyor. Sonunda kaba tarama, maskeli görünüşler ve temiz model yan yana duruyor.">
         <div class="motion-frame"></div>
       </figure>
       <script src="../../js/motion.js"></script>
@@ -485,9 +485,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/geovisionai-capture.svg" role="img"
-        aria-label="Taranmış odanın merkezindeki ortografik kamera sırayla kuzeye, güneye, doğuya, batıya, tavana ve tabana bakıyor. Her görünüş bir imaj olarak kaydediliyor, sonra alfa eşiğiyle siyah-beyaz maskeye çevriliyor: mesh'in olduğu yer beyaz, boşluk siyah.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>Mesh'in merkezindeki ortografik kamera altı yöne bakar. Her görünüş imaj olarak kaydedilir, sonra alfa eşiğiyle siyah-beyaz maskeye çevrilir.</figcaption>
+        aria-label="Taranmış odanın merkezindeki ortografik kamera sırayla kuzeye, güneye, doğuya, batıya, tavana ve tabana bakıyor. Her görünüş bir imaj olarak kaydediliyor. Sonra güney görünüşü büyüyor ve alfa eşiği üstünden geçerek onu siyah-beyaz maskeye çeviriyor: mesh'in olduğu yer beyaz, boşluk siyah. Görünüş yerine dönüyor, öbür beşi de maskeye çevriliyor; güney maskesi vurgulu kalıyor.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 800;"></div>
+        <figcaption>Mesh'in merkezindeki ortografik kamera altı yöne bakar. Her görünüş imaj olarak kaydedilir, sonra alfa eşiğiyle siyah-beyaz maskeye çevrilir: mesh'in olduğu yer beyaz, boşluk siyah.</figcaption>
       </figure>
 
 
@@ -551,9 +551,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/geovisionai-scale.svg" role="img"
-        aria-label="Güney görünüşünün imajında üç ölçü işaretleniyor: imajın eni y, mesh'in eni x, pencere maskesini saran dikdörtgenin eni z. Sınırlayıcı kutunun gerçek genişliğiyle oran-orantı kuruluyor; dikdörtgen ölçeklenip kutunun güney yüzeyine taşınıyor ve döndürülüyor.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>Pencere maskesine sınırlayıcı dikdörtgen çizilir. Piksel ölçüsü, sınırlayıcı kutunun gerçek ölçüsüyle oran-orantı kurularak ölçeklenir; dikdörtgen kendi yüzeyine taşınıp döndürülür.</figcaption>
+        aria-label="Güney görünüşünün imajında iki ölçü işaretleniyor: mesh'in eni x ve pencere maskesini saran dikdörtgenin eni z. Sınırlayıcı kutunun gerçek genişliğiyle oran-orantı kuruluyor: pencere eni = z × genişlik ÷ x. Dikdörtgen imajdan ayrılıyor, ölçeklenip dönerek kutunun güney yüzeyine kesintisiz taşınıyor ve yüzeye oturuyor.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 800;"></div>
+        <figcaption>Pencere maskesine sınırlayıcı dikdörtgen çizilir: eni z, mesh'in imajdaki eni x. Piksel ölçüsü, sınırlayıcı kutunun gerçek ölçüsüyle oran-orantı kurularak ölçeklenir; dikdörtgen kendi yüzeyine taşınıp döndürülür.</figcaption>
       </figure>
 
       <div class="img-medium center reveal">

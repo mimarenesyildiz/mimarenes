@@ -169,7 +169,7 @@
 
       <!-- HEADER ANIMATION -->
       <figure class="motion motion--header" data-motion="/motion/geovisionai-header.svg" role="img"
-        aria-label="A scanned room unfolds into its six faces, the windows and the door are masked, then the faces fold back into a clean-lined 3D model.">
+        aria-label="On the left stands the rough mesh of the scanned room. Its six faces peel off and become views in the middle; the windows and the door are masked. The clean lines drawn from the masks fold into a 3D model on the right. In the end the rough scan, the masked views and the clean model stand side by side.">
         <div class="motion-frame"></div>
       </figure>
       <script src="/js/motion.js"></script>
@@ -486,9 +486,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/geovisionai-capture.svg" role="img"
-        aria-label="An orthographic camera at the centre of the scanned room looks north, south, east, west, at the ceiling and at the floor in turn. Each view is saved as an image and then turned into a black-and-white mask with an alpha threshold: white where the mesh is, black where it is empty.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>An orthographic camera at the centre of the mesh looks in six directions. Each view is saved as an image, then turned into a black-and-white mask with an alpha threshold.</figcaption>
+        aria-label="An orthographic camera at the centre of the scanned room looks north, south, east, west, at the ceiling and at the floor in turn. Each view is saved as an image. Then the south view enlarges and the alpha threshold sweeps across it, turning it into a black-and-white mask: white where the mesh is, black where it is empty. The view returns to its place and the other five are turned into masks too; the south mask stays highlighted.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 800;"></div>
+        <figcaption>An orthographic camera at the centre of the mesh looks in six directions. Each view is saved as an image, then turned into a black-and-white mask with an alpha threshold: white where the mesh is, black where it is empty.</figcaption>
       </figure>
 
 
@@ -552,9 +552,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/geovisionai-scale.svg" role="img"
-        aria-label="Three widths are marked on the image of the south view: the image width y, the mesh width x and the width z of the rectangle around the window mask. A proportion is set up with the real width of the bounding box; the rectangle is scaled, then moved and rotated onto the south face of the box.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>A bounding rectangle is drawn around the window mask. Its pixel size is scaled by proportion to the real size of the bounding box, then the rectangle is moved and rotated onto its own surface.</figcaption>
+        aria-label="Two widths are marked on the image of the south view: the mesh width x and the width z of the rectangle around the window mask. A proportion is set up with the real width of the bounding box: window width = z × width ÷ x. The rectangle lifts off the image and travels without a break to the south face of the box, scaling and turning on the way, then settles on that face.">
+        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 800;"></div>
+        <figcaption>A bounding rectangle is drawn around the window mask: its width is z, and x is the width of the mesh in the image. The pixel size is scaled by proportion to the real size of the bounding box, then the rectangle is moved and rotated onto its own surface.</figcaption>
       </figure>
 
       <div class="img-medium center reveal">

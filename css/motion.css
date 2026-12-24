@@ -1,7 +1,8 @@
 /* ============================================================
    Motion figures — proje sayfalarındaki SVG animasyon yuvaları.
    Çizimin kendisi motion/*.svg dosyalarında durur; js/motion.js
-   dosyayı sayfaya gömer ve ekranda değilken duraklatır.
+   dosyayı sayfaya gömer, ekranda değilken duraklatır ve şeklin
+   üstüne bir durdur / oynat düğmesi koyar.
 
    Oran, yuvanın style özniteliğindeki --ar (geniş ekran) ve
    --ar-m (dar ekran) değişkenleriyle verilir; verilmezse başlık
@@ -19,9 +20,19 @@
 .motion { margin: 0; padding: 0 5vw; }
 
 .motion-frame {
+  position: relative;
   width: 100%;
   max-width: 1100px;
   aspect-ratio: var(--ar, 20 / 7);
+}
+
+.motion-art {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .motion-frame svg { display: block; width: 100%; height: 100%; }
@@ -42,15 +53,50 @@
   text-align: center;
 }
 
+/* Durdur / oynat: şeklin sağ üst köşesinin hemen üstünde küçük bir işaret.
+   Çerçevenin dışında durur; çizimin hiçbir yerini örtmez. */
+.motion-toggle {
+  position: absolute;
+  right: -6px;
+  bottom: 100%;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gray-400);
+  opacity: 0.75;
+  cursor: pointer;
+  transition: opacity 0.2s ease, color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.motion-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.motion-toggle .i-play { display: none; }
+.motion-frame:hover .motion-toggle,
+.motion-toggle:focus-visible { opacity: 1; color: var(--gray-900); }
+.motion.is-held .motion-toggle { opacity: 1; color: var(--accent); }
+.motion.is-held .motion-toggle .i-pause { display: none; }
+.motion.is-held .motion-toggle .i-play { display: inline; }
+
 @media (max-width: 768px) {
   .motion-frame { aspect-ratio: var(--ar-m, 3 / 2); }
   .motion--block { width: 100%; margin: 40px 0; padding: 0 20px; }
+  .motion-toggle { width: 32px; height: 32px; }
 }
 
-/* Ekranda değilken dur */
+/* Ekranda değilken, başlık beklerken ya da ziyaretçi durdurduğunda dur */
 .motion.is-paused svg * { animation-play-state: paused !important; }
 
 /* Hareket azaltma tercihi: çizimin tamamlanmış hâli sabit kalır */
 @media (prefers-reduced-motion: reduce) {
   .motion svg * { animation: none !important; }
+  .motion-toggle { display: none; }
+  .motion-art { cursor: default; }
 }

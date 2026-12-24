@@ -1,415 +1,438 @@
 # -*- coding: utf-8 -*-
 """MaskRCNN in Grasshopper başlık animasyonunun üreteci.
 
-Eklentinin sekiz modülü, sayfada anlatıldığı sırayla, soldan sağa bir
-Grasshopper zinciri olarak durur. Veri telden tele ilerledikçe her bileşen
-çalışır ve yanında ne yaptığı küçük bir sahneyle görünür:
+Tek bir cephe görseli, eklentinin sekiz bileşeninden oluşan Grasshopper
+zincirinden geçer. Görselin küçük bir kopyası telde bileşenden bileşene
+ilerler; büyük çizim her bileşende değişir:
 
-  Setup      beş bağımlılık tek tek kurulur (Git, Miniconda, Mask R-CNN, COCO, Python)
-  Splitter   etiketli görseller eğitim ve doğrulama setine ayrılır
-  Merger     yeni görseller dağılımı bozmadan iki sete eklenir
-  Cleaner    kendini kesen, çerçeve dışına taşan etiket onarılır (altı tanılama kontrolü)
-  Training   kayıp eğrisi düşer
-  Detection  cephede pencere ve kapı maskelenir, kutulanır, etiketlenir
-  Analyzer   sınıf bazlı çubuklar, mAP
-  Comparator modeller tabloda karşılaştırılır, en iyisi işaretlenir; CSV, MD, LaTeX
+  (giriş)                  görselin elle çizilmiş etiketleri belirir: etiketli veri
+  Environment Setup        ortam hazır: görsel zincire girer
+  Dataset Splitter         arkadaki görsel yığınından bir sayfa sola ayrılır: iki set
+  Dataset Merger           iki sete de yeni görsel eklenir
+  Dataset Cleaner & Fixer  köşesi kaymış etiket düzelir
+  Model Training           model etiketlerin üstünden geçer; etiketler çekilir
+  Detection & Inference    aynı cephede pencereler ve kapı maskelenir, kutulanır
+  Model Analyzer           sonuç, etiketlerle üst üste konup karşılaştırılır
+  Model Comparator         öteki modellerin kutuları belirip söner; en iyisi kalır
 
-Sayfada olmayan hiçbir sayı yazılmaz: bölme oranı, güven skoru, mAP değeri ve
-bileşen sayısı (sayfada 95 ve 8 diye iki farklı sayı var) çizimde yoktur.
-Çubukların, eğrilerin ve tablo satırlarının boyu yalnızca şemadır.
+Yazı yalnız bileşen adlarıdır (sayfadaki adlarla). Sayı yoktur: yığınlardaki
+görsel sayısı, bölme oranı ve kutuların yeri şemadır. Dataset Cleaner'ın dört
+hatası sayfa içi animasyonun işidir; burada tek, adsız bir düzeltme vardır.
 
-Dar ekranda şerit zincirin yarısını gösterir; görüntü, çalışan bileşeni
-izleyerek soldan sağa kayar.
+Geniş ekranda sekiz ad zincirin altında durur. Dar ekranda zincir sıkışır ve
+yalnız çalışan bileşenin adı görünür; cephe çerçeveyi doldurur.
 
 Kullanım:  python motion/maskrcnn-header.py     -> motion/maskrcnn-header.svg
 """
-import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit                                           # noqa: E402
-from kit import f, pc, seg, draw_path, text          # noqa: E402
+from kit import f, pc, seg, draw_path, dyn           # noqa: E402
 
 kit.seed(101)
 NS = "mmr"
 
+# bileşenler, sayfadaki adlarıyla: geniş ekranda iki satır, dar ekranda tek satır
+NAMES = [("Environment", "Setup"), ("Dataset", "Splitter"), ("Dataset", "Merger"), ("Dataset Cleaner", "&amp; Fixer"),
+         ("Model", "Training"), ("Detection", "&amp; Inference"), ("Model", "Analyzer"), ("Model", "Comparator")]
+N = len(NAMES)
+
 # ------------------------------------------------------------------ yerleşim
 W, H = 1200, 420
-NAMES = ["Setup", "Splitter", "Merger", "Cleaner", "Training", "Detection", "Analyzer", "Comparator"]
-N = len(NAMES)
-PITCH = 150
-NY = 206
-DY = [-7, 6, -5, 8, -6, 7, -8, 5]        # gerçek bir kanvastaki gibi hafif şaşırtmalı
-BW, BH = 78, 54
-GRIP = 10                                # bağlantı uçlarının bileşen eksenine uzaklığı
-# teller: (çıkış ucu, giriş ucu) — veri seti hattında eğitim ve doğrulama iki ayrı tel
-LINKS = [[(1, -1)], [(-1, -1), (1, 1)], [(-1, -1), (1, 1)], [(-1, -1), (1, 1)], [(-1, 1)], [(1, -1)], [(-1, -1), (1, 1)]]
-SETUP = ["Git", "Miniconda", "Mask R-CNN", "COCO", "Python"]          # tek butonla kurulanlar
-CHECKS = 6                               # Dataset Cleaner'ın tanılama kontrolü sayısı
-EXPORTS = ["CSV", "MD", "LaTeX"]
-MOB_PAN = 285                            # dar ekranda görünen pencere: 630 birim (şeridin yarısı)
+ZOOM = 2                                 # dar ekranda kök bu kadar büyür: görünen genişlik W / ZOOM
+VIS = W / ZOOM
+H_M = 770                                # dar ekran çerçevesi: --ar-m: 1200 / 770
+
+# cephe görseli: çerçeve, duvar, açıklıklar
+FX, FY, FW, FH = 330, 30, 540, 248
+WALL0, WALL1 = FX + 34, FX + FW - 34
+EAVE, GROUND = FY + 28, FY + FH - 20
+MID = (EAVE + GROUND) / 2                # kat silmesi
+BAYS, DOOR_BAY = 5, 2
+BAY = (WALL1 - WALL0) / BAYS
+WIN_W, WIN_H, DOOR_W, DOOR_H = 50, 56, 46, 84
+LAB_M, BOX_M = 6, 2.5                    # elle çizilen etiketin ve modelin kutusunun açıklığa payı
+CROOKED, CROOK = 3, (17, -10)            # köşesi kaymış etiket (üst sıra, dördüncü pencere) ve kayma
+PHONE_DX = FX - 22                       # dar ekranda cephe sola çekilir
+
+
+def bay_cx(k):
+    return WALL0 + BAY * (k + 0.5)
+
+
+# açıklıklar: (tür, x, y, en, boy); üst kat beş pencere, alt kat dört pencere ve bir kapı
+OPEN = [("window", bay_cx(k) - WIN_W / 2, EAVE + 22, WIN_W, WIN_H) for k in range(BAYS)]
+OPEN += [("door", bay_cx(k) - DOOR_W / 2, GROUND - DOOR_H, DOOR_W, DOOR_H) if k == DOOR_BAY
+         else ("window", bay_cx(k) - WIN_W / 2, MID + 20, WIN_W, WIN_H) for k in range(BAYS)]
+ORDER = sorted(range(len(OPEN)), key=lambda j: (OPEN[j][1], OPEN[j][2]))      # soldan sağa
+
+
+def quad_around(o, m, jitter=0.0):
+    _, x, y, w, h = o
+    pts = [(x - m, y - m), (x + w + m, y - m), (x + w + m, y + h + m), (x - m, y + h + m)]
+    return [(kit.jit(a, jitter), kit.jit(b, jitter)) for a, b in pts]
+
+
+LABELS = [quad_around(o, LAB_M, 2.2) for o in OPEN]                  # elle tıklanmış gibi hafif oynak
+BAD = list(LABELS[CROOKED])
+BAD[1] = (BAD[1][0] + CROOK[0], BAD[1][1] + CROOK[1])
+
+# görsel yığını: arkadaki sayfalar her sırada biraz yana ve yukarı kayar (artı sıra sağda, eksi sıra solda)
+SHEET = (6, -5)
+MAIN = (1, 2, 3)                         # sağ üstte kalan sayfalar: eğitim seti
+MOVER = (4, -1)                          # Splitter'ın ayırdığı sayfa: sağdaki yığından soldaki yerine geçer (doğrulama seti)
+NEW_MAIN, NEW_VAL = 4, -2                # Merger'in iki sete eklediği yeni sayfalar
+
+# zincir, geniş ekran
+PITCH, WY = 140, 330
+BW, BH, BAND = 70, 46, 13
+TW, TH = 30, 22                          # telde ilerleyen küçük görsel
+NAME_Y = 377
+
+# zincir, dar ekran
+PITCH_N, WY_N = 66, 310
+BW_N, BH_N, BAND_N = 39, 28, 8
+TILE_N = 0.74
+NAME_Y_N = 364
+CORNER_N = 57                            # dar ekranda sağ alt köşe boş kalır (durdur / oynat düğmesinin 32 px'lik payı)
+FS = 13.4                                # ad, geniş ekran (px)
+FS_MID = ((769, 850, 19.1), (851, 1000, 17.3), (1001, 1100, 14.7))   # ara genişliklerde ad boyu
+FS_N = 21                                # ad, dar ekran
 
 
 def cx(i):
-    return 75 + PITCH * i
+    return 110 + PITCH * i
 
 
-def cy(i):
-    return NY + DY[i]
+def cxn(i):
+    return 69 + PITCH_N * i
 
 
-def above(i):
-    """Sahnesi bileşenin üstünde duranların alt sınırı."""
-    return cy(i) - BH / 2 - 14
-
-
-def below(i):
-    """Sahnesi bileşenin altında duranların üst sınırı (adın altı)."""
-    return cy(i) + BH / 2 + 34
-
+STOPS = [cx(0) - PITCH / 2] + [cx(i) + PITCH / 2 for i in range(N)]            # karonun durakları
+STOPS_N = [cxn(0) - PITCH_N / 2] + [cxn(i) + PITCH_N / 2 for i in range(N)]
 
 # ------------------------------------------------------------------ zamanlama (sn)
 T = 16.0
-D0 = 1.6
-T0, STEP = 0.5, 1.35
-T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 14.2, 14.6, 14.7, 15.0, 15.4
+D0 = 1.0
+T_LAB, LAB_STEP, LAB_DRAW = 0.02, 0.055, 0.4         # etiketler: başlangıç, sıradaki etikete geçiş, çizim süresi
+TS = [1.0, 2.2, 3.5, 4.8, 6.3, 8.1, 9.9, 11.4]       # bileşenlerin çalışmaya başladığı anlar
+T_END = 12.9                                         # son bileşen bitti
+MOVE = 0.6                                           # karonun bir bileşenin arkasından geçmesi
+T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 14.5, 14.9, 15.0, 15.2, 15.6
+EASE = "cubic-bezier(.5,0,.25,1)"
 
-
-def ts(i):
-    """i. bileşenin çalışmaya başladığı an."""
-    return T0 + STEP * i
-
-
-def p(t):
-    return pc(t / T * 100)
-
-
+M = kit.Moves(NS, T, T_RESET)
+p = M.p
 R0, R1 = p(T_RESET - 0.01), p(T_RESET)
+LOOP = "var(--T) linear var(--d0) infinite backwards"
 
 
-# ------------------------------------------------------------------ hareket kayıtları
-class Moves:
-    """Her (tür, an, süre) üçlüsü için bir sınıf ve bir keyframes üretir; aynısı yeniden kullanılır."""
-
-    BASE = {"show": "", "hide": " h0", "pop": " pp", "grow": " gr", "draw": " dr", "fly": " pp", "pulse": " pl", "scan": " h0"}
-
-    def __init__(self):
-        self.keys = {}
-
-    def cls(self, kind, t, dur=0.35):
-        key = (kind, round(t, 3), round(dur, 3))
-        if key not in self.keys:
-            self.keys[key] = f"k{len(self.keys)}"
-        return self.keys[key] + self.BASE[kind]
-
-    def css(self):
-        loop = "var(--T) linear var(--d0) infinite backwards"
-        out = []
-        for (kind, t, dur), name in self.keys.items():
-            a, b = p(t), p(t + dur)
-            if kind == "show":
-                rows = f"0%,{a}%{{opacity:0}}{b}%,{R0}%{{opacity:1}}{R1}%,100%{{opacity:0}}"
-            elif kind == "hide":
-                rows = f"0%,{a}%{{opacity:1}}{b}%,{R0}%{{opacity:0}}{R1}%,100%{{opacity:1}}"
-            elif kind == "pop":
-                rows = (f"0%,{a}%{{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.5,.5,1)}}"
-                        f"{b}%,{R0}%{{transform:scale(1)}}{R1}%,100%{{transform:scale(0)}}")
-            elif kind == "grow":
-                rows = (f"0%,{a}%{{transform:scaleY(0);animation-timing-function:cubic-bezier(.3,1.3,.5,1)}}"
-                        f"{b}%,{R0}%{{transform:scaleY(1)}}{R1}%,100%{{transform:scaleY(0)}}")
-            elif kind == "draw":
-                rows = (f"0%,{a}%{{stroke-dashoffset:1.01;animation-timing-function:cubic-bezier(.45,0,.2,1)}}"
-                        f"{b}%,{R0}%{{stroke-dashoffset:0}}{R1}%,100%{{stroke-dashoffset:1.01}}")
-            elif kind == "fly":
-                start = "transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0"
-                rows = (f"0%,{a}%{{{start};animation-timing-function:cubic-bezier(.3,0,.2,1)}}{p(t + 0.12)}%{{opacity:1}}"
-                        f"{b}%,{R0}%{{transform:translate(0,0) scale(1);opacity:1}}{R1}%,100%{{{start}}}")
-            elif kind == "pulse":
-                rows = f"0%,{a}%{{stroke-dashoffset:.3}}{b}%,100%{{stroke-dashoffset:-1.05}}"
-            else:                                      # scan: tarama çizgisi cepheyi boydan boya geçer
-                rows = (f"0%,{a}%{{transform:translateX(0);opacity:0}}{p(t + 0.02)}%{{opacity:1}}"
-                        f"{b}%{{transform:translateX(var(--sw));opacity:1}}{p(t + dur + 0.15)}%,100%{{transform:translateX(var(--sw));opacity:0}}")
-            out.append(f"@keyframes {NS}-{name}{{{rows}}}.{NS} .{name}{{animation:{NS}-{name} {loop}}}")
-        return "\n".join(out)
+def poly(pts):
+    return "M" + "L".join(f"{f(a)} {f(b)}" for a, b in pts) + "Z"
 
 
-A = Moves()
+def box(x, y, w, h):
+    return f"M{f(x)} {f(y)}h{f(w)}v{f(h)}h{f(-w)}Z"
 
 
-def dyn(*parts):
-    """Her turda sönüp baştan başlayan parçalar."""
-    return '<g class="dyn">' + "".join(parts) + "</g>"
+def around(o, m, dx=0.0, dy=0.0):
+    _, x, y, w, h = o
+    return box(x - m + dx, y - m + dy, w + 2 * m, h + 2 * m)
+
+
+def handles(pts):
+    return "".join(f'<rect class="hd" x="{f(a - 2.4)}" y="{f(b - 2.4)}" width="4.8" height="4.8"/>' for a, b in pts)
+
+
+# ------------------------------------------------------------------ cephe görseli
+def sheet_xy(k):
+    return FX + SHEET[0] * k, FY + SHEET[1] * abs(k)
+
+
+def sheet(k, cls="ink h"):
+    x, y = sheet_xy(k)
+    return f'<path class="cover" d="{box(x, y, FW, FH)}"/><path class="{cls}" d="{kit.rect_sk(x, y, FW, FH, 0.35, 1.6)}"/>'
+
+
+def pile():
+    """Görselin arkasındaki yığın: Splitter bir sayfayı sola ayırır, Merger iki sete de yeni görsel ekler."""
+    o = ['<g class="fade" style="--d:.45s">']
+    o.append(dyn(f'<g class="{M.cls("drop", TS[2] + 0.6, 0.45)}">{sheet(NEW_VAL, "ns")}</g>',
+                 f'<g class="vs">{sheet(MOVER[1])}</g>',
+                 f'<g class="{M.cls("drop", TS[2] + 0.4, 0.45)}">{sheet(NEW_MAIN, "ns")}</g>'))
+    o += [sheet(k) for k in reversed(MAIN)]
+    o.append("</g>")
+    return o
+
+
+def building():
+    """Görselin kendisi: iki katlı bir cephe, beş aks; üstte pencereler, altta ortada kapı."""
+    o = [f'<path class="cover" d="{box(FX, FY, FW, FH)}"/>',
+         f'<g class="fade" style="--d:.1s"><rect class="img" x="{FX}" y="{FY}" width="{FW}" height="{FH}"/></g>',
+         draw_path("ink", kit.rect_sk(FX, FY, FW, FH, 0.4, 2.2), 0.0, 0.7)]
+    wall = (seg(FX + 10, GROUND, FX + FW - 10, GROUND, 0.4, 0, 0.6) + seg(WALL0, GROUND, WALL0, EAVE - 7, 0.4, 0, 0.4)
+            + seg(WALL1, GROUND, WALL1, EAVE - 7, 0.4, 0, 0.4) + seg(WALL0 - 12, EAVE, WALL1 + 12, EAVE, 0.4, 0, 0.5)
+            + seg(WALL0 - 12, EAVE - 7, WALL1 + 12, EAVE - 7, 0.4, 0, 0.5)
+            + seg(WALL0 - 12, EAVE, WALL0 - 12, EAVE - 7, 0.3, 0, 0) + seg(WALL1 + 12, EAVE, WALL1 + 12, EAVE - 7, 0.3, 0, 0))
+    o.append(draw_path("fa", wall, 0.15, 0.7))
+    o.append(draw_path("fb thin", seg(WALL0, MID, WALL1, MID, 0.3, 0, 0.4), 0.4, 0.5))
+    parts = ""
+    for kind, x, y, w, h in OPEN:
+        if kind == "window":
+            parts += (kit.rect_sk(x, y, w, h, 0.3, 0.9) + seg(x + w / 2, y, x + w / 2, y + h, 0.3, 0, 0.2)
+                      + seg(x, y + h * 0.36, x + w, y + h * 0.36, 0.3, 0, 0.2) + seg(x - 4, y + h + 3.5, x + w + 4, y + h + 3.5, 0.3, 0, 0.2))
+        else:
+            parts += (seg(x, y + h, x, y, 0.3, 0, 0.2) + seg(x, y, x + w, y, 0.3, 0.9, 0.2) + seg(x + w, y, x + w, y + h, 0.3, 0, 0.2)
+                      + kit.rect_sk(x + 7, y + 8, w - 14, h * 0.4, 0.3, 0.5) + kit.rect_sk(x + 7, y + 16 + h * 0.4, w - 14, h * 0.36, 0.3, 0.5)
+                      + kit.circ(x + w - 5.5, y + h * 0.56, 1.3))
+    o.append(f'<g class="fade" style="--d:.45s"><path class="fb" d="{parts}"/></g>')
+    return o
+
+
+def hatch(o, step=7.5):
+    """Kapı maskesinin taraması: sınıfı pencereden ayırır."""
+    _, x, y, w, h = o
+    d = ""
+    s = x + y + step
+    while s < x + w + y + h:
+        x0, x1 = max(x + 1, s - (y + h - 1)), min(x + w - 1, s - (y + 1))
+        if x1 - x0 > 2:
+            d += f"M{f(x0)} {f(s - x0)}L{f(x1)} {f(s - x1)}"
+        s += step
+    return d
+
+
+def overlays():
+    """Görselin üstünde değişen her şey: etiketler, düzeltme, öğrenme, maskeler, karşılaştırmalar."""
+    t_gone = TS[4] + 1.25                             # model öğrendi: etiketler çekilir
+    parts = []
+    # etiketler: elle çizilmiş çokgenler ve köşe tutamakları
+    for n, j in enumerate(ORDER):
+        t = T_LAB + n * LAB_STEP
+        if j == CROOKED:                              # Dataset Cleaner: kaymış köşe yerine oturur
+            tc = TS[3]
+            lab = (f'<g class="{M.cls("hide", tc + 0.35, 0.3)}"><path class="lab {M.cls("draw", t, LAB_DRAW)}" pathLength="1" d="{poly(BAD)}"/>'
+                   f'<g class="{M.cls("show", t + 0.27, 0.2)}">{handles(BAD)}</g></g>'
+                   f'<g class="{M.cls("show", tc + 0.55, 0.3)}"><path class="lab" d="{poly(LABELS[j])}"/>{handles(LABELS[j])}</g>'
+                   f'<g class="{M.cls("hide", tc + 1.05, 0.35)}"><path class="fix {M.cls("draw", tc + 0.35, 0.55)}" pathLength="1" d="{poly(LABELS[j])}"/></g>')
+        else:
+            lab = (f'<path class="lab {M.cls("draw", t, LAB_DRAW)}" pathLength="1" d="{poly(LABELS[j])}"/>'
+                   f'<g class="{M.cls("show", t + 0.27, 0.2)}">{handles(LABELS[j])}</g>')
+        # Model Training: vurgu çizgisi etiketin üstünden geçer
+        trace = f'<path class="trc {M.cls("draw", TS[4] + 0.3 + n * 0.05, 0.7)}" pathLength="1" d="{poly(LABELS[j])}"/>'
+        parts.append(f'<g class="{M.cls("hide", t_gone, 0.4)}">{lab}{trace}</g>')
+    # Detection & Inference: maske ve kutu, açıklık açıklık
+    for n, j in enumerate(ORDER):
+        kind, x, y, w, h = OPEN[j]
+        t = TS[5] + 0.45 + n * 0.07
+        if kind == "door":
+            mask = (f'<g class="{M.cls("pop", t, 0.3)}"><rect class="mask d" x="{f(x + 1)}" y="{f(y + 1)}" width="{f(w - 2)}" height="{f(h - 2)}"/>'
+                    f'<path class="hat" d="{hatch(OPEN[j])}"/></g>')
+        else:
+            mask = f'<rect class="mask {M.cls("pop", t, 0.3)}" x="{f(x + 1)}" y="{f(y + 1)}" width="{f(w - 2)}" height="{f(h - 2)}"/>'
+        parts.append(mask + f'<path class="bbox {M.cls("draw", t + 0.12, 0.4)}" pathLength="1" d="{around(OPEN[j], BOX_M)}"/>')
+    # Model Analyzer: etiketler kesikli çizgiyle geri gelir, sonuçla üst üste durur
+    truth = "".join(f'<path class="gt" d="{poly(q)}"/>' for q in LABELS)
+    parts.append(f'<g class="{M.cls("hide", TS[6] + 1.1, 0.3)}"><g class="{M.cls("show", TS[6] + 0.4, 0.3)}">{truth}</g></g>')
+    # Model Comparator: öteki modellerin kutuları belirir, söner; en iyisinin kutuları kalınlaşır
+    others = [("".join(f'<path class="gh" d="{around(o, 10)}"/>' for o in OPEN), 0.4),
+              ("".join(f'<path class="gh" d="{around(o, 5.5, -4.5, 3.5)}"/>' for o in OPEN), 0.62)]
+    ghosts = "".join(f'<g class="{M.cls("show", TS[7] + dt, 0.25)}">{g}</g>' for g, dt in others)
+    parts.append(f'<g class="{M.cls("hide", TS[7] + 1.1, 0.3)}">{ghosts}</g>')
+    best = "".join(f'<path class="bold" d="{around(o, BOX_M)}"/>' for o in OPEN)
+    parts.append(f'<g class="{M.cls("show", TS[7] + 1.05, 0.3)}">{best}</g>')
+    return [dyn(*parts)]
 
 
 # ------------------------------------------------------------------ zincir
-def wire_d(i, a, b):
-    x1, y1 = cx(i) + BW / 2 + 3.2, cy(i) + a * GRIP
-    x2, y2 = cx(i + 1) - BW / 2 - 3.2, cy(i + 1) + b * GRIP
-    h = (x2 - x1) * 0.55
-    return f"M{f(x1)} {f(y1)}C{f(x1 + h)} {f(y1)} {f(x2 - h)} {f(y2)} {f(x2)} {f(y2)}"
+def tile(cls, y, k=1.0):
+    """Telde ilerleyen küçük cephe görseli; tespitten sonra açıklıkları vurgu rengine döner."""
+    r = lambda a, b, c, d: f"M{f(a * k)} {f(b * k)}h{f(c * k)}v{f(d * k)}h{f(-c * k)}Z"       # noqa: E731
+    holes = "".join(r(*q) for q in ((-11, -6, 6, 8), (-3, -3, 6, 10), (5, -6, 6, 8)))
+    body = (f'<path class="tb" d="{r(-TW / 2, -TH / 2, TW, TH)}"/><path class="tg" d="M{f(-12 * k)} {f(7 * k)}H{f(12 * k)}{holes}"/>'
+            f'<path class="tm {M.cls("show", TS[5] + 0.7, 0.3)}" d="{holes}"/>')
+    return dyn(f'<g transform="translate(0 {y})"><g class="{cls}"><g class="{M.cls("pop", 0.1, 0.3)}">{body}</g></g></g>')
 
 
-def wires():
-    o = []
-    for i, link in enumerate(LINKS):
-        for a, b in link:
-            d = wire_d(i, a, b)
-            o.append(draw_path("wire", d, 0.35 + i * 0.12, 0.5))
-            o.append(f'<path class="{A.cls("pulse", ts(i + 1) - 0.6, 0.55)}" pathLength="1" d="{d}"/>')
-    return o
-
-
-def node(i):
-    x, y = cx(i), cy(i)
-    x0, y0 = x - BW / 2, y - BH / 2
-    o = [f'<g class="fade" style="--d:{pc(0.15 + i * 0.12)}s">']
-    o.append(f'<path class="cover" d="M{f(x0)} {f(y0)}h{BW}v{BH}h{-BW}Z"/>')
-    o.append(dyn(f'<g class="{A.cls("show", ts(i), 0.3)}">{kit.wash(x0, y0, BW, BH)}</g>'))
-    o.append(f'<path class="ink" d="{kit.rect_sk(x0, y0, BW, BH, 0.4, 2.0)}"/>')
-    o.append(f'<path class="solid" d="{kit.quad(x, y, 15, BH - 14, 0.5)}"/>')            # ad şeridi
-    for side, has in ((-1, i > 0), (1, i < N - 1)):
-        if has:
-            for g in (-1, 1):
-                o.append(f'<circle class="grip" cx="{f(x + side * BW / 2)}" cy="{f(y + g * GRIP)}" r="3.2"/>')
-    o.append(text(x, y + BH / 2 + 20, NAMES[i], "nm", None, ' text-anchor="middle"'))
+def node(i, x, y, w, h, band, delay):
+    x0, y0 = x - w / 2, y - h / 2
+    o = [f'<g class="fade" style="--d:{pc(delay)}s">', f'<path class="cover" d="{box(x0, y0, w, h)}"/>',
+         dyn(f'<g class="{M.cls("show", TS[i] + 0.25, 0.3)}">{kit.wash(x0, y0, w, h)}</g>'),
+         f'<path class="ink" d="{kit.rect_sk(x0, y0, w, h, 0.4, 1.8)}"/>',
+         f'<path class="solid" d="{kit.quad(x, y, band, h - h * 0.26, 0.5)}"/>']
+    for side in (-1, 1):
+        o.append(f'<circle class="grip" cx="{f(x + side * w / 2)}" cy="{f(y)}" r="{f(h * 0.07)}"/>')
     o.append("</g>")
     return o
 
 
-def tile(x, y, cls, start=None, t=None):
-    """Küçük görsel karosu; start verilirse oradan uçarak gelir."""
-    if start is None:
-        return f'<rect class="tile {cls}" x="{f(x)}" y="{f(y)}" width="18" height="13" rx="1.5"/>'
-    dx, dy = start[0] - (x + 9), start[1] - (y + 6.5)
-    return (f'<rect class="tile {cls} {A.cls("fly", t, 0.6)}" x="{f(x)}" y="{f(y)}" width="18" height="13" rx="1.5" '
-            f'style="--dx:{f(dx)}px;--dy:{f(dy)}px"/>')
-
-
-TICK = "M-3.4 .2l2.5 2.7l4.4 -5.6"
-
-
-# ------------------------------------------------------------------ sahneler
-def scene_setup(i):
-    x, y, t = cx(i), below(i), ts(i)
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    for k, name in enumerate(SETUP):
-        ry = y + 14 + 23 * k
-        o.append(f'<circle class="ring" cx="{f(x - 46)}" cy="{f(ry - 4)}" r="6"/>')
-        o.append(text(x - 34, ry, name, "sm"))
-        o.append(dyn(f'<g transform="translate({f(x - 46)} {f(ry - 4)})"><path class="tick {A.cls("pop", t + 0.1 + k * 0.13, 0.3)}" d="{TICK}"/></g>'))
+def chain_wide():
+    o = ['<g class="wide">', draw_path("wire", seg(14, WY, W - 14, WY, 0.3, 0, 0.5), 0.1, 0.7), tile("tl", WY)]
+    for i, (a, b) in enumerate(NAMES):
+        x = cx(i)
+        o += node(i, x, WY, BW, BH, BAND, 0.2 + i * 0.06)
+        o.append(f'<g class="fade" style="--d:{pc(0.3 + i * 0.06)}s"><text class="nm n{i}" x="{f(x)}" y="{NAME_Y}" text-anchor="middle">'
+                 f'<tspan x="{f(x)}">{a}</tspan><tspan x="{f(x)}" dy="1.22em">{b}</tspan></text></g>')
     o.append("</g>")
     return o
 
 
-def scene_splitter(i):
-    x, y, t = cx(i), above(i), ts(i)
-    src = (x, cy(i) - BH / 2 - 4)                     # karolar bileşenden çıkar
-    cols, rows = (x - 50, x - 29, x - 8), (y - 62, y - 46)
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o.append(text(x - 20, y - 69, "eğitim", "sm", "train", ' text-anchor="middle"'))
-    o.append(text(x + 35, y - 14, "doğrulama", "sm", "val", ' text-anchor="middle"'))
-    parts = []
-    for k, (tx, ty) in enumerate([(c, r) for r in rows for c in cols]):
-        parts.append(tile(tx, ty, "a", src, t + 0.05 * k))
-    for k, ty in enumerate(rows):
-        parts.append(tile(x + 26, ty, "b", src, t + 0.35 + 0.08 * k))
-    o.append(dyn(*parts))
+def name_slot(i, size=FS_N, adv=0.62):
+    """Dar ekranda çalışan bileşenin adı, bileşenin altında; kenara ya da sağ alt köşeye taşacaksa oraya yaslanır."""
+    w = len(" ".join(NAMES[i]).replace("&amp;", "&")) * size * adv
+    x = cxn(i)
+    if x - w / 2 < 10:
+        return 10, "start", w
+    if x + w / 2 > VIS - CORNER_N:
+        return VIS - CORNER_N, "end", w
+    return x, "middle", w
+
+
+def chain_narrow():
+    o = ['<g class="narrow">', draw_path("wire", seg(8, WY_N, VIS - 8, WY_N, 0.3, 0, 0.4), 0.1, 0.7), tile("tln", WY_N, TILE_N)]
+    names = []
+    for i, (a, b) in enumerate(NAMES):
+        x = cxn(i)
+        o += node(i, x, WY_N, BW_N, BH_N, BAND_N, 0.2 + i * 0.06)
+        tx, anchor, _ = name_slot(i)
+        y = WY_N + BH_N / 2
+        label = (f'<path class="car" d="M{f(x - 5.5)} {f(y + 13)}L{f(x)} {f(y + 5.5)}L{f(x + 5.5)} {f(y + 13)}"/>'
+                 f'<text class="nn" x="{f(tx)}" y="{NAME_Y_N}" text-anchor="{anchor}">{a} {b}</text>')
+        shown = f'<g class="{M.cls("show", TS[i] + 0.15, 0.25)}">{label}</g>'
+        names.append(shown if i == N - 1 else f'<g class="{M.cls("hide", TS[i + 1], 0.2)}">{shown}</g>')
+    o.append(dyn(*names))
     o.append("</g>")
     return o
-
-
-def scene_merger(i):
-    x, y, t = cx(i), below(i), ts(i)
-    src = (x, cy(i) + BH / 2 + 4)
-    cols, rows = (x - 50, x - 29, x - 8), (y + 8, y + 24)
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o += [tile(c, r, "a") for r in rows for c in cols] + [tile(x + 26, r, "b") for r in rows]
-    new = [tile(c, y + 40, "n", src, t + 0.08 * k) for k, c in enumerate(cols)] + [tile(x + 26, y + 40, "n", src, t + 0.3)]
-    plus = f'<path class="plus {A.cls("pop", t + 0.45, 0.3)}" d="M{f(x - 66)} {f(y + 46.5)}h9M{f(x - 61.5)} {f(y + 42)}v9"/>'
-    o.append(dyn(*new, plus))
-    o.append("</g>")
-    return o
-
-
-def scene_cleaner(i):
-    x, y, t = cx(i) - 8, above(i), ts(i)              # dar ekranın son karesinde çerçeve kenarda kalmasın diye hafif solda
-    fx, fy, fw, fh = x - 48, y - 78, 96, 66           # görsel çerçevesi
-    good = [(x - 30, fy + 12), (x + 26, fy + 9), (x + 30, fy + 54), (x - 33, fy + 56)]
-    bad = [good[0], good[2], (x + 62, fy + 3), good[3]]                # kendini keser, bir köşesi çerçevenin dışında
-    assert bad[2][0] > fx + fw
-    pd = lambda pts: "M" + "L".join(f"{f(a)} {f(b)}" for a, b in pts) + "Z"      # noqa: E731
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o.append(f'<path class="ink h" d="{kit.rect_sk(fx, fy, fw, fh, 0.4, 1.8)}"/>')
-    dots = "".join(f'<circle class="vtx" cx="{f(a)}" cy="{f(b)}" r="2.2"/>' for a, b in bad)
-    o.append(dyn(f'<g class="{A.cls("hide", t + 0.1, 0.4)}"><path class="bad" d="{pd(bad)}"/>{dots}</g>',
-                 f'<path class="fixf {A.cls("show", t + 0.75, 0.35)}" d="{pd(good)}"/>',
-                 f'<path class="fix {A.cls("draw", t + 0.25, 0.7)}" pathLength="1" d="{pd(good)}"/>'))
-    for k in range(CHECKS):                            # altı tanılama kontrolü
-        dx = x + (k - (CHECKS - 1) / 2) * 14
-        o.append(f'<circle class="ring" cx="{f(dx)}" cy="{f(fy - 12)}" r="3.6"/>')
-        o.append(dyn(f'<circle class="okd {A.cls("pop", t + 0.2 + k * 0.1, 0.25)}" cx="{f(dx)}" cy="{f(fy - 12)}" r="3.6"/>'))
-    o.append("</g>")
-    return o
-
-
-def scene_training(i):
-    x, y, t = cx(i) + 6, below(i), ts(i)              # dar ekranın ilk karesinde eksen kenarda kalmasın diye hafif sağda
-    ox, oy, top, right = x - 48, y + 122, y + 12, x + 50
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o.append(f'<path class="ink h" d="{seg(ox, top, ox, oy, 0.3, 2, 0.4)}{seg(ox, oy, right, oy, 0.3, 2, 0.4)}"/>')
-    o.append(text(right, top + 12, "kayıp", "sm", "loss", ' text-anchor="end"'))
-    span = oy - top - 14
-    tr, va = [], []
-    for k in range(23):                                # şematik: hızla düşüp yataylaşan iki eğri
-        px = ox + 5 + k * 4.0
-        tr.append((px, oy - 6 - span * math.exp(-k / 5.2) + kit.rnd.uniform(-2.2, 2.2) * math.exp(-k / 9)))
-        va.append((px, oy - 15 - (span - 12) * math.exp(-k / 6.4) + kit.rnd.uniform(-2.6, 2.6) * math.exp(-k / 14)))
-    line = lambda pts: "M" + "L".join(f"{f(a)} {f(b)}" for a, b in pts)           # noqa: E731
-    o.append(dyn(f'<g class="{A.cls("show", t + 0.2, 0.9)}"><path class="val" d="{line(va)}"/></g>',
-                 f'<path class="loss {A.cls("draw", t + 0.05, 1.0)}" pathLength="1" d="{line(tr)}"/>'))
-    o.append("</g>")
-    return o
-
-
-def scene_detection(i):
-    x, y, t = cx(i), above(i), ts(i)
-    wx, wt, ww, gy = x - 70, y - 136, 140, y - 22     # duvar: sol, üst, genişlik; zemin çizgisi
-    sweep = 0.9
-    objs = [(x - 56, wt + 14, 29, 36), (x - 14.5, wt + 14, 29, 36), (x + 27, wt + 14, 29, 36),      # üst pencereler
-            (x - 56, wt + 68, 29, 32), (x + 27, wt + 68, 29, 32), (x - 15, wt + 64, 30, gy - wt - 64)]   # alt pencereler, kapı
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o.append(f'<path class="ink h" d="{seg(wx - 9, gy, wx + ww + 9, gy, 0.3, 0, 0.4)}{seg(wx, gy, wx, wt, 0.3, 1.5, 0.3)}'
-             f'{seg(wx - 4, wt, wx + ww + 4, wt, 0.3, 0, 0.4)}{seg(wx + ww, wt, wx + ww, gy, 0.3, 1.5, 0.3)}"/>')
-    o.append('<path class="fur" d="' + "".join(kit.rect_sk(a, b, c, d, 0.3, 1.2) for a, b, c, d in objs[:5])
-             + seg(objs[5][0], gy, objs[5][0], objs[5][1], 0.3, 1.2, 0.3) + seg(objs[5][0], objs[5][1], objs[5][0] + 30, objs[5][1], 0.3, 1.2, 0.3)
-             + seg(objs[5][0] + 30, objs[5][1], objs[5][0] + 30, gy, 0.3, 1.2, 0.3) + '"/>')
-    parts = []
-    for a, b, c, d in objs:                            # tarama çizgisi üstünden geçince maske ve kutu belirir
-        hit = t + 0.1 + sweep * (a + c / 2 - wx) / ww
-        parts.append(f'<rect class="mask {A.cls("show", hit, 0.25)}" x="{f(a + 1)}" y="{f(b + 1)}" width="{f(c - 2)}" height="{f(d - 2)}"/>')
-        parts.append(f'<rect class="bbox {A.cls("show", hit + 0.1, 0.25)}" x="{f(a - 3)}" y="{f(b - 3)}" width="{f(c + 6)}" height="{f(d + 6)}"/>')
-    parts.append(f'<path class="scan {A.cls("scan", t + 0.1, sweep)}" d="M{f(wx)} {f(wt - 5)}V{f(gy + 4)}" style="--sw:{ww}px"/>')
-    parts.append(f'<g class="{A.cls("show", t + 0.45, 0.3)}">' + text(objs[0][0] - 3, wt - 7, "pencere", "tag", "window") + "</g>")
-    parts.append(f'<g class="{A.cls("show", t + 0.75, 0.3)}">' + text(x, gy + 15, "kapı", "tag", "door", ' text-anchor="middle"') + "</g>")
-    o.append(dyn(*parts))
-    o.append("</g>")
-    return o
-
-
-def scene_analyzer(i):
-    x, y, t = cx(i), below(i), ts(i)
-    base = y + 122
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o.append(f'<path class="ink h" d="{seg(x - 50, base, x + 50, base, 0.3, 0, 0.4)}"/>')
-    o.append(text(x - 50, y + 14, "mAP", "sm"))
-    parts = []
-    for k, (gx, h1, h2) in enumerate(((x - 30, 66, 54), (x, 80, 62), (x + 30, 52, 70))):         # şematik: sınıf başına iki çubuk
-        parts.append(f'<rect class="bar1 {A.cls("grow", t + 0.1 + k * 0.14, 0.45)}" x="{f(gx - 11)}" y="{f(base - h1)}" width="10" height="{h1}"/>')
-        parts.append(f'<rect class="bar2 {A.cls("grow", t + 0.18 + k * 0.14, 0.45)}" x="{f(gx + 1)}" y="{f(base - h2)}" width="10" height="{h2}"/>')
-    o.append(dyn(*parts))
-    o.append("</g>")
-    return o
-
-
-def scene_comparator(i):
-    x, y, t = cx(i), above(i), ts(i)
-    top = y - 108
-    rows = [top + 16, top + 36, top + 56]
-    best = 1
-    o = [f'<g class="fade" style="--d:{pc(0.5 + i * 0.12)}s">']
-    o.append(f'<path class="ink h" d="{seg(x - 64, top, x + 60, top, 0.3, 0, 0.4)}{seg(x - 64, top + 68, x + 60, top + 68, 0.3, 0, 0.4)}"/>')
-    parts = [f'<path class="top {A.cls("show", t + 0.65, 0.3)}" d="{kit.blob([(x - 66, rows[best] - 9), (x - 2, rows[best] - 10), (x + 62, rows[best] - 9), (x + 62, rows[best] + 9), (x - 2, rows[best] + 10), (x - 66, rows[best] + 9)], 0.8, 1.6)}"/>']
-    for k, ry in enumerate(rows):                      # her satır bir model; hücrelerin boyu şematik
-        cells = "".join(f"M{f(x + a)} {f(ry)}h{f(b + kit.rnd.uniform(-5, 3))}" for a, b in ((-42, 26), (-6, 22), (26, 20)))
-        parts.append(f'<g class="{A.cls("show", t + 0.1 + k * 0.14, 0.3)}"><circle class="{"okd" if k == best else "ring"}" cx="{f(x - 55)}" cy="{f(ry)}" r="3.6"/>'
-                     f'<path class="cell" d="{cells}"/></g>')
-    parts.append(f'<g transform="translate({f(x + 55)} {f(rows[best])})"><path class="tick {A.cls("pop", t + 0.75, 0.3)}" d="{TICK}"/></g>')
-    tx = x - 63
-    for k, name in enumerate(EXPORTS):                 # etiket kutuları dar ekrandaki yazı boyuna göre açılır
-        w = len(name) * 8.4 + 10
-        parts.append(f'<g class="{A.cls("pop", t + 0.85 + k * 0.14, 0.3)}"><rect class="chip" x="{f(tx)}" y="{f(y - 24)}" width="{f(w)}" height="19" rx="4"/>'
-                     + text(tx + w / 2, y - 10.5, name, "chp", None, ' text-anchor="middle"') + "</g>")
-        tx += w + 6
-    assert tx - 6 <= W - 10
-    o.append(dyn(*parts))
-    o.append("</g>")
-    return o
-
-
-SCENES = [scene_setup, scene_splitter, scene_merger, scene_cleaner, scene_training, scene_detection, scene_analyzer, scene_comparator]
 
 
 # ------------------------------------------------------------------ stil
+def travel(name, stops):
+    """Karo aralıklarda bekler; her bileşenin sırası gelince arkasından geçip sonraki aralığa çıkar."""
+    rows = [f"0%,{p(TS[0])}%{{transform:translateX({f(stops[0])}px);animation-timing-function:{EASE}}}"]
+    for i in range(N):
+        until = TS[i + 1] if i < N - 1 else T_RESET - 0.01
+        rows.append(f"{p(TS[i] + MOVE)}%,{p(until)}%{{transform:translateX({f(stops[i + 1])}px);animation-timing-function:{EASE}}}")
+    rows.append(f"{R1}%,100%{{transform:translateX({f(stops[0])}px)}}")
+    return (f"@keyframes {NS}-{name}{{{''.join(rows)}}}"
+            f".{NS} .{name}{{transform:translateX({f(stops[-1])}px);animation:{NS}-{name} {LOOP}}}")
+
+
+def names_css():
+    """Geniş ekranda adlar: sırası gelmemiş soluk, çalışan vurgu renginde, biten siyah."""
+    out = []
+    for i in range(N):
+        a, c = TS[i], (TS[i + 1] if i < N - 1 else T_END)
+        out.append(f"@keyframes {NS}-n{i}{{0%,{p(a)}%{{fill:var(--ink3)}}{p(a + 0.25)}%,{p(c)}%{{fill:var(--hot)}}"
+                   f"{p(c + 0.3)}%,{p(T_DIP0)}%{{fill:var(--ink)}}{p(T_DIP1)}%,100%{{fill:var(--ink3)}}}}"
+                   f".{NS} .n{i}{{animation:{NS}-n{i} {LOOP}}}")
+    return "\n".join(out)
+
+
 def css():
-    loop = "var(--T) linear var(--d0) infinite backwards"
-    pan0, pan1 = ts(1) + 0.3, ts(6) - 0.3
+    ts = TS[1] + 0.35
+    (ax, ay), (bx, by) = sheet_xy(MOVER[0]), sheet_xy(MOVER[1])
+    back = f"transform:translate({f(ax - bx)}px,{f(ay - by)}px)"       # ayrılan sayfa önce sağdaki yığının arkasında durur
+    split = (f"@keyframes {NS}-vs{{0%,{p(ts)}%{{{back};animation-timing-function:{EASE}}}"
+             f"{p(ts + 0.7)}%,{R0}%{{transform:translate(0,0)}}{R1}%,100%{{{back}}}}}"
+             f".{NS} .vs{{animation:{NS}-vs {LOOP}}}")
+    mid = "".join(f"@media (min-width:{a}px) and (max-width:{b}px){{.{NS} .nm{{font-size:{pc(s)}px}}}}" for a, b, s in FS_MID)
     return f"""
 {kit.base_css(NS)}
-.{NS}{{--T:{T}s;--d0:{D0}s}}
-.{NS} .wire{{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-linecap:round}}
-.{NS} .pl{{fill:none;stroke:var(--hot);stroke-width:3;stroke-linecap:round;stroke-dasharray:.3 2;stroke-dashoffset:.3}}
-.{NS} .grip{{fill:var(--paper);stroke:var(--ink);stroke-width:1.3}}
-.{NS} .nm{{font-size:13px;fill:var(--ink)}}
-.{NS} .sm{{font-size:11.5px;fill:var(--ink3)}}
-.{NS} .ring{{fill:var(--paper);stroke:var(--ink3);stroke-width:1.1}}
-.{NS} .tick{{fill:none;stroke:var(--hot);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}}
-.{NS} .okd{{fill:var(--hot)}}
-.{NS} .tile{{fill:var(--paper);stroke:var(--ink2);stroke-width:1.1}}
-.{NS} .tile.b{{stroke-dasharray:2.5 2}}
-.{NS} .tile.n{{fill:var(--hot);fill-opacity:.22;stroke:var(--hot);stroke-width:1.4}}
-.{NS} .plus{{fill:none;stroke:var(--hot);stroke-width:1.8;stroke-linecap:round}}
-.{NS} .bad{{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-dasharray:3 2.5;stroke-linejoin:round}}
-.{NS} .vtx{{fill:var(--ink2)}}
-.{NS} .fix{{fill:none;stroke:var(--hot);stroke-width:1.9;stroke-linejoin:round}}
-.{NS} .fixf{{fill:var(--hot);fill-opacity:.17}}
-.{NS} .loss{{fill:none;stroke:var(--hot);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}}
-.{NS} .val{{fill:none;stroke:var(--ink3);stroke-width:1.2;stroke-dasharray:3 3;stroke-linejoin:round}}
+.{NS}{{--T:{pc(T)}s;--d0:{pc(D0)}s}}
+.{NS} .narrow{{display:none}}
+.{NS} .img{{fill:var(--ink);fill-opacity:.05}}
+.{NS} .fa{{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}}
+.{NS} .fb{{fill:none;stroke:var(--ink2);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}}
+.{NS} .fb.thin{{stroke:var(--ink3);stroke-width:.9}}
+.{NS} .ns{{fill:none;stroke:var(--hot);stroke-width:1.5;stroke-linecap:round}}
+.{NS} .lab{{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}}
+.{NS} .hd{{fill:var(--paper);stroke:var(--ink);stroke-width:1.1}}
+.{NS} .fix,.{NS} .trc{{fill:none;stroke:var(--hot);stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round}}
 .{NS} .mask{{fill:var(--hot);fill-opacity:.34}}
+.{NS} .mask.d{{fill-opacity:.13}}
+.{NS} .hat{{fill:none;stroke:var(--hot);stroke-width:1.3;stroke-linecap:round}}
 .{NS} .bbox{{fill:none;stroke:var(--hot);stroke-width:1.2}}
-.{NS} .scan{{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-linecap:round}}
-.{NS} .tag{{font-size:11px;fill:var(--hot)}}
-.{NS} .bar1{{fill:var(--hot);fill-opacity:.8}}
-.{NS} .bar2{{fill:var(--paper);stroke:var(--ink2);stroke-width:1.1}}
-.{NS} .cell{{fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-linecap:round}}
-.{NS} .chip{{fill:var(--paper);stroke:var(--hot);stroke-width:1.2}}
-.{NS} .chp{{font-size:11px;fill:var(--hot)}}
-.{NS} .dr{{stroke-dasharray:1 2}}
-.{NS} .pp{{transform-box:fill-box;transform-origin:50% 50%}}
-.{NS} .gr{{transform-box:fill-box;transform-origin:50% 100%}}
-.{NS} .h0{{opacity:0}}
-.{NS} .dyn{{animation:{NS}-dip {loop}}}
+.{NS} .bold{{fill:none;stroke:var(--hot);stroke-width:2.3;stroke-linejoin:round}}
+.{NS} .gt{{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3.5 3;stroke-linejoin:round}}
+.{NS} .gh{{fill:none;stroke:var(--hot);stroke-width:1;stroke-dasharray:3 3}}
+.{NS} .wire{{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-linecap:round}}
+.{NS} .grip{{fill:var(--paper);stroke:var(--ink);stroke-width:1.3}}
+.{NS} .tb{{fill:var(--paper);stroke:var(--ink);stroke-width:1.3;stroke-linejoin:round}}
+.{NS} .tg{{fill:none;stroke:var(--ink2);stroke-width:.9;stroke-linecap:round}}
+.{NS} .tm{{fill:var(--hot)}}
+.{NS} .car{{fill:none;stroke:var(--hot);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}}
+.{NS} .nm{{font-size:{pc(FS)}px;fill:var(--ink)}}
+.{NS} .nn{{font-size:{pc(FS_N)}px;fill:var(--ink)}}
+{M.base_css()}
+.{NS} .dyn{{animation:{NS}-dip {LOOP}}}
 @keyframes {NS}-dip{{0%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}{p(T_UP1)}%,100%{{opacity:1}}}}
-@keyframes {NS}-pan{{0%,{p(pan0)}%{{transform:translateX({MOB_PAN}px)}}{p(pan1)}%,{p(T_DIP0)}%{{transform:translateX(-{MOB_PAN}px);animation-timing-function:cubic-bezier(.6,0,.3,1)}}{p(T_UP0)}%,100%{{transform:translateX({MOB_PAN}px)}}}}
-{A.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .nm{{font-size:15.5px}}.{NS} .sm{{font-size:13.5px}}.{NS} .tag{{font-size:13px}}.{NS} .chp{{font-size:12.5px}}}}
-@media (max-width:768px){{.{NS} .root{{transform:translateX(-{MOB_PAN}px);animation:{NS}-pan {loop}}}{kit.base_css_mobile(NS)}.{NS} .wire{{stroke-width:1.8}}.{NS} .pl{{stroke-width:4}}.{NS} .grip{{stroke-width:1.8}}.{NS} .ring{{stroke-width:1.6}}.{NS} .tile{{stroke-width:1.6}}.{NS} .bad{{stroke-width:1.7}}.{NS} .fix,.{NS} .loss{{stroke-width:2.6}}.{NS} .val{{stroke-width:1.7}}.{NS} .bbox{{stroke-width:1.7}}.{NS} .cell{{stroke-width:2}}.{NS} .bar2{{stroke-width:1.6}}.{NS} .chip{{stroke-width:1.6}}.{NS} .nm{{font-size:19px}}.{NS} .sm{{font-size:16px}}.{NS} .tag{{font-size:15.5px}}.{NS} .chp{{font-size:14px}}}}
+{split}
+{travel("tl", STOPS)}
+{travel("tln", STOPS_N)}
+{names_css()}
+{M.css()}
+{mid}
+@media (max-width:768px){{.{NS} .root{{transform:scale({ZOOM})}}.{NS} .fac{{transform:translateX({f(-PHONE_DX)}px)}}.{NS} .wide{{display:none}}.{NS} .narrow{{display:inline}}{kit.base_css_mobile(NS)}.{NS} .fa{{stroke-width:1.9}}.{NS} .fb{{stroke-width:1.5}}.{NS} .fb.thin{{stroke-width:1.2}}.{NS} .ns{{stroke-width:2}}.{NS} .lab,.{NS} .gt{{stroke-width:1.6}}.{NS} .hd{{stroke-width:1.4}}.{NS} .fix,.{NS} .trc{{stroke-width:2.7}}.{NS} .hat{{stroke-width:1.6}}.{NS} .bbox{{stroke-width:1.6}}.{NS} .bold{{stroke-width:2.9}}.{NS} .gh{{stroke-width:1.4}}.{NS} .wire{{stroke-width:1.6}}.{NS} .grip,.{NS} .tb{{stroke-width:1.6}}.{NS} .tg{{stroke-width:1.1}}{kit.phone_fonts(NS, {"nn": FS_N}, W, ZOOM)}}}
 """.strip()
 
 
 # ------------------------------------------------------------------ çizim
 def build():
-    body = wires()
-    for i in range(N):
-        body += node(i)
-    for i, scene in enumerate(SCENES):
-        body += scene(i)
-    return "\n".join([kit.svg_open(NS, W, H, "xMidYMid slice"), f"<style>{css()}</style>", '<g class="root">'] + body + ["</g></svg>"])
+    body = ['<g class="fac">'] + pile() + building() + overlays() + ["</g>"] + chain_wide() + chain_narrow()
+    # stil en son yazılır: hareket sınıfları gövde üretilirken kaydedilir
+    return "\n".join([kit.svg_open(NS, W, H, "xMidYMin meet"), f"<style>{css()}</style>", '<g class="root">'] + body + ["</g></svg>"])
 
 
 def check():
-    assert N == 8 and len(SCENES) == N and len(LINKS) == N - 1
-    assert cx(0) - BW / 2 > 0 and cx(N - 1) + BW / 2 < W
-    for i in range(N):                                 # çalışan bileşen dar ekrandaki pencerede kalır
-        t = ts(i)
-        pan0, pan1 = ts(1) + 0.3, ts(6) - 0.3
-        shift = MOB_PAN - 2 * MOB_PAN * min(1.0, max(0.0, (t - pan0) / (pan1 - pan0)))
-        assert 285 + 45 <= cx(i) + shift <= 915 - 45, (i, cx(i) + shift)
-    assert ts(N - 1) + 1.4 < T_DIP0 and T_DIP1 <= T_RESET <= T_UP0
-    assert cx(3) - 8 + 48 < 570 and cx(4) + 6 - 48 > 630        # dar ekranın ilk (0 – 630) ve son (570 – 1200) penceresi
+    assert N == 8 and len(TS) == N and len(STOPS) == N + 1                # sayfadaki sekiz modül
+    # cephe: açıklıklar duvarın içinde, birbirine değmiyor; tek kapı ve zemine oturuyor
+    assert [o[0] for o in OPEN].count("door") == 1 and len(OPEN) == 2 * BAYS
+    for kind, x, y, w, h in OPEN:
+        assert WALL0 + 8 < x and x + w < WALL1 - 8 and EAVE + 8 < y and y + h <= GROUND
+        assert (y + h == GROUND) == (kind == "door")
+    assert BAY - WIN_W > 2 * (LAB_M + 10) + 4                             # komşu etiketler ve hayalet kutular çakışmaz
+    assert EAVE + 22 + WIN_H + 3.5 < MID - 8                              # üst sıra denizliği kat silmesinin üstünde
+    assert abs((FX + FW / 2) - W / 2) < 1                                 # geniş ekranda cephe ortada
+    for q in LABELS + [BAD]:                                              # etiketler görselin içinde
+        assert all(FX + 4 < a < FX + FW - 4 and FY + 4 < b < FY + FH - 4 for a, b in q)
+    assert BAD[1][0] + 6 < OPEN[CROOKED + 1][1] - LAB_M - 2.2             # kaymış köşe komşu etikete girmez
+    # yığın: sayfalar çerçevenin içinde; dar ekranda iki yığın da görünür
+    slots = MAIN + MOVER + (NEW_MAIN, NEW_VAL)
+    top = min(sheet_xy(k)[1] for k in slots)
+    left, right = min(sheet_xy(k)[0] for k in slots), max(sheet_xy(k)[0] for k in slots) + FW
+    assert top > 4 and left - PHONE_DX >= 8 and right - PHONE_DX <= VIS - 8 and right < W - 4
+    assert MOVER[0] == max(MAIN) + 1 and NEW_MAIN == MOVER[0]              # yeni sayfa, ayrılanın boşalttığı yere gelir
+    assert MOVER[1] == -1 and NEW_VAL == -2                                # soldaki yığın: ayrılan sayfa ve yeni gelen
+    # zincir: bileşenler ve karo çerçevede, karo iki bileşenin arasına sığar
+    assert cx(0) - BW / 2 > 0 and cx(N - 1) + BW / 2 < W and FY + FH + 12 < WY - BH / 2
+    assert STOPS[0] - TW / 2 > 6 and STOPS[-1] + TW / 2 < W - 6 and PITCH - BW >= TW + 16
+    assert STOPS_N[0] - TW * TILE_N / 2 > 4 and STOPS_N[-1] + TW * TILE_N / 2 < VIS - 4 and PITCH_N - BW_N >= TW * TILE_N + 4
+    assert FY + FH + 10 < WY_N - BH_N / 2 and NAME_Y_N + FS_N * 0.3 < H_M / ZOOM and NAME_Y + FS_MID[0][2] * 1.6 < H
+    kit.phone_frame(W, H_M)
+    for i in range(N):                                                    # dar ekranda ad çerçeveye sığar
+        x, anchor, w = name_slot(i)
+        left = x if anchor == "start" else x - w if anchor == "end" else x - w / 2
+        assert left >= 8 and left + w <= VIS - CORNER_N, (i, left, w)
+    # dar ekranda sağ alt köşe: zincir köşenin üstünde, son bileşenin imi köşenin solunda kalır
+    assert WY_N + BH_N / 2 + 2 < H_M / ZOOM - CORNER_N and cxn(N - 1) + 5.5 < VIS - CORNER_N
+    for size in (FS, FS_MID[0][2]):                                       # geniş ekranda komşu adlar birbirine değmez
+        for row in (0, 1):
+            half = [len(nm[row].replace("&amp;", "&")) * size * 0.62 / 2 for nm in NAMES]
+            assert all(half[i] + half[i + 1] + size * 0.5 < PITCH for i in range(N - 1)), (size, row)
+    for a, b, size in FS_MID:                                             # ara genişliklerde ad en az 11 px (çerçeve: ekranın %90'ı)
+        assert a * 0.9 / W * size >= 11, (a, size)
+    assert 1101 * 0.9 / W * FS >= 11
+    # zaman: her bileşende karo geçer, değişim görülür; sonuç bir süre durur
+    assert T_LAB + (len(OPEN) - 1) * LAB_STEP + LAB_DRAW + 0.08 <= TS[0]   # etiketler, ilk bileşen çalışmadan önce tamam
+    assert all(TS[i + 1] - TS[i] >= MOVE + 0.5 for i in range(N - 1)) and T_END - TS[-1] >= 1.4
+    assert TS[4] + 1.25 + 0.4 <= TS[5] + 0.45 and T_DIP0 - T_END >= 1.5 and T_DIP1 <= T_RESET <= T_UP0 < T_UP1 < T
+    assert 12 <= T <= 18
 
 
 if __name__ == "__main__":
     check()
+    svg = build()
     here = os.path.dirname(os.path.abspath(__file__))
-    kit.write(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "maskrcnn-header.svg"), build())
+    kit.write(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "maskrcnn-header.svg"), svg)

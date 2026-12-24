@@ -106,8 +106,8 @@
 
       <!-- BAŞLIK ANİMASYONU -->
       <figure class="motion motion--header" data-motion="/motion/maskrcnn-header.svg" role="img"
-        aria-label="Eklentinin sekiz bileşeni soldan sağa bir Grasshopper zinciri olarak çalışıyor: ortam kuruluyor, etiketli görseller eğitim ve doğrulama setine ayrılıyor, yeni görseller ekleniyor, hatalı etiket onarılıyor, model eğitiliyor, cephede pencere ve kapı maskeleniyor, sonuçlar analiz edilip modeller karşılaştırılıyor ve CSV, MD, LaTeX olarak dışa aktarılıyor.">
-        <div class="motion-frame"></div>
+        aria-label="Etiketli bir cephe görseli, eklentinin sekiz bileşeninden oluşan bir Grasshopper zincirinden geçiyor: Environment Setup, Dataset Splitter, Dataset Merger, Dataset Cleaner &amp; Fixer, Model Training, Detection &amp; Inference, Model Analyzer ve Model Comparator. Görsel zincir boyunca değişiyor: arkasındaki görsel yığını eğitim ve doğrulama setine ayrılıyor, iki sete de yeni görsel ekleniyor, köşesi kaymış bir etiket düzeltiliyor, model etiketlerden öğreniyor ve aynı cephede pencereleri ve kapıyı kendisi maskeleyip kutuluyor; sonuç etiketlerle karşılaştırılıyor ve modeller arasından en iyisi seçiliyor.">
+        <div class="motion-frame" style="--ar-m: 1200 / 770;"></div>
       </figure>
       <script src="../../js/motion.js"></script>
 
@@ -274,9 +274,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/maskrcnn-cleaner.svg" role="img"
-        aria-label="Etiketli bir cephe görselinde ve veri seti şeridinde dört etiketleme hatası sırayla bulunup onarılıyor: etiketi olmayan yetim görsel ayıklanıyor, çerçevenin dışına taşan köşe çerçeveye çekiliyor, kendini kesen poligonun köşeleri düzeliyor, alanı olmayan dejenere maske siliniyor. Sağdaki listede her denetim onaylanıyor.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>Dataset Cleaner eğitimden önce etiketleri denetler: sayfada adı geçen dört hata tek tek bulunur ve onarılır.</figcaption>
+        aria-label="Etiketli bir cephe görselinde ve veri seti şeridinde dört yaygın etiketleme hatası sırayla bulunup onarılıyor: etiketi olmayan yetim görsel ayıklanıyor, görselin dışına taşan sınır dışı koordinat çerçeveye kırpılıyor, kendini kesen poligonun köşeleri sıraya giriyor, alanı olmayan dejenere maske siliniyor. Her hatanın adı bulunduğu anda çizimde beliriyor ve onarılınca onaylanıyor; sonunda etiketler temiz, veri seti eğitime hazır.">
+        <div class="motion-frame" style="--ar: 1200 / 420; --ar-m: 1200 / 872;"></div>
+        <figcaption>Dataset Cleaner eğitimden önce etiketleri denetler: dört yaygın etiketleme hatası tek tek bulunur ve onarılır.</figcaption>
       </figure>
 
       <div class="text-block reveal">

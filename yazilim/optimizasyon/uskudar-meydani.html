@@ -106,7 +106,7 @@
 
       <!-- BAŞLIK ANİMASYONU -->
       <figure class="motion motion--header" data-motion="/motion/uskudar-header.svg" role="img"
-        aria-label="Üsküdar Meydanı haritasında metro çıkışlarından ana noktalara görüş çizgileri çekiliyor. Ağaçlar 224'e kadar dikildikçe çizgiler kesiliyor; optimizasyon 45 ağaçta dengeleniyor ve görünürlük skoru 221 oluyor.">
+        aria-label="Üsküdar Meydanı haritasında metro çıkışlarından ana noktalara görüş çizgileri çekiliyor; görünürlük göstergesi doluyor. Ağaçlar 224'e kadar dikildikçe çizgiler kesiliyor: görünürlük göstergesi düşüyor, gölge göstergesi yükseliyor. Optimizasyon 45 ağaçta dengeleniyor: görünürlük 221'e çıkıyor, gölge azalıyor ama sıfıra inmiyor.">
         <div class="motion-frame"></div>
       </figure>
       <script src="../../js/motion.js"></script>
@@ -285,6 +285,12 @@
         </div>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/uskudar-layers.svg" role="img"
+        aria-label="Aynı meydan planı üç katman olarak üst üste biniyor. Alttaki katmanda metro çıkışlarından ana noktalara görüş hatları çekiliyor; araya giren ağaç hattı kesiyor: görünürlük. Üstüne güneş katmanı biniyor: güneş gökyüzünde yürürken ağaçların gölgesi dönüyor. En üste rüzgâr katmanı biniyor: rüzgâr meydanın üstünden akıyor. Güneş ve rüzgâr birlikte termal konforu (UTCI) veriyor. Aynı ağaç üç katmanda da halkayla işaretleniyor; görünürlük ve termal konfor optimizasyona giriyor.">
+        <div class="motion-frame" style="--ar: 1200 / 452; --ar-m: 1200 / 1296;"></div>
+        <figcaption>Görüş, güneş ve rüzgâr analizleri aynı meydan planının üstüne katman katman biner. Halkayla işaretlenen ağaç üçünde de aynıdır: görüş hattını keser, gölge verir.</figcaption>
+      </figure>
+
 
       <!-- ==================== OPTİMİZASYON PARAMETRELERİ ==================== -->
       <div class="data-table-wrap reveal">
@@ -422,9 +428,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/uskudar-steps.svg" role="img"
-        aria-label="Beş Galapagos koşusu sırayla oynuyor. İlk ikisi görünürlüğün en çoğunu ve en azını buluyor: 244 ve 74. Üçüncü ve dördüncüsü termal konforun en çoğunu ve en azını: 47.042.226 ve 45.877.169. Beşinci koşuda iki fark birleştiriliyor ve en yüksek fitness 8.058 çıkıyor: 221 görünürlük, 45 ağaç, 0,5 boyut çarpanı.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1600;"></div>
-        <figcaption>Önce her hedefin en çoğu ve en azı ayrı ayrı bulunur; son adımda iki fark birleştirilerek dengeli çözüm aranır.</figcaption>
+        aria-label="Beş Galapagos koşusu iki aralık çubuğunun üstünde sırayla oynuyor. İlk ikisi görünürlüğün en çoğunu ve en azını buluyor: 244 ve 74, fark 170. Üçüncü ve dördüncüsü termal konforun en çoğunu ve en azını buluyor: 47.042.226 ve 45.877.169, fark 1.165.057. Beşinci koşuda iki fark alttaki eksende birleşiyor ve en yüksek fitness 8.058 bulunuyor.">
+        <div class="motion-frame" style="--ar: 1200 / 336; --ar-m: 1200 / 860;"></div>
+        <figcaption>Dört koşu iki hedefin uçlarını bulur; beşincide iki fark birleşir ve en yüksek fitness aranır.</figcaption>
       </figure>
 
 

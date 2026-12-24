@@ -106,7 +106,7 @@
 
       <!-- BAŞLIK ANİMASYONU -->
       <figure class="motion motion--header" data-motion="/motion/toplukonut-header.svg" role="img"
-        aria-label="Vaziyet planında D Blok komşu binaların arasında üç senaryoyla deneniyor: yalnızca taşıma gün ışığı otonomisini yüzde 59,7'den 59,8'e, döndürme 62,6'ya, döndürme ve taşıma birlikte 66,5'e çıkarıyor. Sonuç yılda yaklaşık 250 saat daha az yapay aydınlatma.">
+        aria-label="Vaziyet planında D Blok, komşu binaların arasında mevcut yerinden en iyi sonucu veren yerleşime dönüyor ve kayıyor. Gün ışığı otonomisi yüzde 59,7'den 66,5'e çıkıyor; yılda yaklaşık 250 saat daha az yapay aydınlatma gerekiyor.">
         <div class="motion-frame"></div>
       </figure>
       <script src="../../js/motion.js"></script>
@@ -330,6 +330,12 @@
         </div>
       </div>
 
+      <figure class="motion motion--block" data-motion="/motion/toplukonut-scenarios.svg" role="img"
+        aria-label="Vaziyet planında blok üç senaryoyu oynuyor: yalnızca taşınıyor, yalnızca dönüyor, hem dönüp hem taşınıyor. Gün ışığı otonomisi mevcut 59,7'den sırasıyla 59,8'e, 62,6'ya ve 66,5'e çıkıyor. Aynı ölçekteki kazanç çubuklarının ucunda artış yazıyor: +0,1, +2,9 ve +6,8 puan. Döndürme, taşımadan 29 kat daha etkili.">
+        <div class="motion-frame" style="--ar: 1200 / 452; --ar-m: 1200 / 1390;"></div>
+        <figcaption>Üç senaryo aynı ölçekte. Her hücre 0,1 puan: taşıma tek hücre kazandırıyor, döndürme 29 hücre. İkisi birlikte en yüksek sonucu veriyor.</figcaption>
+      </figure>
+
 
       <!-- KARŞILAŞTIRMA KARTLARI -->
       <div class="comparison reveal">
@@ -380,12 +386,12 @@
         </div>
       </div>
 
-      <figure class="motion motion--block" data-motion="/motion/toplukonut-scenarios.svg" role="img"
-        aria-label="Üç küçük vaziyet planı yan yana: solda blok yalnızca taşınıyor, ortada dönüyor, sağda hem dönüp hem taşınıyor. Her birinin altında gün ışığı otonomisi mevcut 59,7'den 59,8'e, 62,6'ya ve 66,5'e çıkıyor. Kazanç çubukları aynı ölçekte: taşıma bir hücre, döndürme 29 hücre.">
-        <div class="motion-frame" style="--ar: 1200 / 456; --ar-m: 1200 / 1830;"></div>
-        <figcaption>Üç senaryo aynı ölçekte. Her hücre 0,1 puan: taşıma tek hücre kazandırıyor, döndürme 29 hücre. İkisi birlikte en yüksek sonucu veriyor.</figcaption>
-      </figure>
 
+      <!-- ========== Animasyon: evrimsel arama ========== -->
+      <figure class="motion motion--block" data-motion="/motion/toplukonut-search.svg" role="img" aria-label="Solda vaziyet planı: D Blok için her iterasyonda farklı yönelim ve konumda bir grup aday yerleşim çiziliyor; zayıf adaylar soluyor, kalanlardan yeni adaylar türüyor ve yelpaze daralarak tek bir yerleşimde toplanıyor. Sağda aynı adaylar nokta olarak: yukarısı daha yüksek ortalama gün ışığı otonomisi; elenenler çarpıya dönüyor, noktalar her iterasyonda yükselip birbirine yaklaşıyor.">
+        <div class="motion-frame" style="--ar: 1200 / 440; --ar-m: 1200 / 960;"></div>
+        <figcaption>Her iterasyonda farklı yönelim ve konumda bir grup yerleşim denenir: ortalama DA₁₅₀ değeri en yüksek olanlar kalır (nokta), ötekiler elenir (çarpı), yenileri kalanlardan türer. Yelpaze daralır ve arama tek bir yerleşimde toplanır. Çizim şematiktir; aday ve iterasyon sayıları temsilidir.</figcaption>
+      </figure>
 
       <!-- VERİ TABLOSU -->
       <div class="data-table-wrap reveal">
@@ -455,9 +461,9 @@
       </div>
 
       <figure class="motion motion--block" data-motion="/motion/toplukonut-floors.svg" role="img"
-        aria-label="Solda altı katlı blok şeması, sağda her katın gün ışığı otonomisi. Halkalar mevcut değerde duruyor; noktalar sırayla taşıma, döndürme ve döndürme + taşıma senaryosunun değerine kayıyor. Döndürme tek başına zemin ve 5. katta değeri düşürüyor, ikisi birlikte her katta artırıyor; en büyük artış alt katlarda.">
-        <div class="motion-frame" style="--ar: 1200 / 400; --ar-m: 1200 / 1520;"></div>
-        <figcaption>Tablodaki değerler kat kat. Halka mevcut durum, nokta senaryo: taşıma neredeyse yerinde kalıyor, döndürme zemin ve 5. katta geriye gidiyor, ikisi birlikte her katı ileri taşıyor.</figcaption>
+        aria-label="Altı katın gün ışığı otonomisi alt alta, aynı ölçekte. Halkalar mevcut değerde duruyor; işaretler sırayla taşıma, döndürme ve döndürme + taşıma senaryosunun değerine kayıyor. İlerleyen katta dolu nokta, gerileyen katta sola bakan ok var. Taşıma zemin ve 1. katı, döndürme zemin ve 5. katı geriletiyor; ikisi birlikte her katı ilerletiyor, en çok alt katları.">
+        <div class="motion-frame" style="--ar: 1200 / 380; --ar-m: 1200 / 908;"></div>
+        <figcaption>Tablodaki değerler kat kat. Halka mevcut durum, nokta senaryo; sola bakan ok gerileyen katı gösteriyor. Taşıma zemin ve 1. katı, döndürme zemin ve 5. katı geriletiyor; ikisi birlikte her katı ilerletiyor.</figcaption>
       </figure>
 
 

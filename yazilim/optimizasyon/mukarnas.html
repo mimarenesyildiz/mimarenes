@@ -106,7 +106,7 @@
 
       <!-- BAŞLIK ANİMASYONU -->
       <figure class="motion motion--header" data-motion="/motion/mukarnas-header.svg" role="img"
-        aria-label="Hamamın kubbe geçişindeki mukarnas: kubbedeki ışık gözlerinden gelen ışık hücrelere çarpıyor, konuşan birinin sesi hücrelerde saçılıyor. Dört değişken aralığında aranıyor; akustik optimizasyonda C50 1.337 dB'den 1.499 dB'ye, günışığı optimizasyonunda hücreler kısalırken DA yüzde 21.81'den 35.04'e çıkıyor.">
+        aria-label="Hamamın kubbe geçişi iki hâlde çiziliyor. Önce düz bir geçiş yüzeyi: kubbedeki ışık gözlerinden gelen ışınlar yüzeyden tek yöne yansıyor, konuşan birinin sesi toplu bir yankı olarak dönüyor. Sonra yüzey mukarnas hücreleriyle doluyor: aynı ışınlar hücrelerde dağılıyor, ses küçük dalgalar hâlinde farklı yönlere saçılıyor.">
         <div class="motion-frame"></div>
       </figure>
       <script src="../../js/motion.js"></script>
@@ -318,6 +318,12 @@
         <h2>Genetik Algoritma ile Optimizasyon</h2>
         <p>Parametrik model, çok hedefli Octopus ve tek hedefli Galapagos araçlarıyla optimize edildi. Günışığı arttırma hedefli optimizasyonda DA değeri %21.81'den %35.04'e çıkarılırken, akustik optimizasyonda C50 değeri 1.337 dB'den 1.499 dB'ye yükseltildi. En etkili parametrenin hücre yüksekliği olduğu gözlemlendi.</p>
       </div>
+
+      <figure class="motion motion--block" data-motion="/motion/mukarnas-search.svg" role="img"
+        aria-label="Bir mukarnas görünüş ve kesit olarak çizilmiş. Dört değişken sırayla oynuyor: Hücre Yüksekliği 25 cm'den 21 ve 29 cm'ye, Hücre Sayısı 8'den 7 ve 9'a, Hücre Çıkıntısı 7 cm'den 5 ve 8 cm'ye, Hücre Detayı 2 cm'den 1 ve 3 cm'ye gidip dönüyor. Ardından iki ayrı arama aday biçimleri deniyor: günışığı hedefli aramada DA %21.81'den %35.04'e, akustik hedefli aramada C50 1.337 dB'den 1.499 dB'ye çıkıyor.">
+        <div class="motion-frame" style="--ar: 1200 / 480; --ar-m: 1200 / 1266;"></div>
+        <figcaption>Dört değişken sırayla oynar; ardından iki ayrı arama aday biçimleri dener. Günışığı hedefli arama DA değerini, akustik hedefli arama C50 değerini yükseltir. En etkili değişken hücre yüksekliğidir.</figcaption>
+      </figure>
 
       <div class="img-medium center reveal">
         <picture>

@@ -5,20 +5,26 @@ Sayfadaki cümle: "Çelik raf sistemleri projenin her yerinde depolama ve
 sergileme ihtiyaçlarına göre farklı karakterler kazandı: açık ofiste mekan
 bölücü, yönetmen odalarında kitaplık, sosyal alanlarda sergileme ünitesi."
 
-Solda çelik ızgara ön görünüşte sabit durur; dolgular o sırayla üç kez
-değişir. Sağda üç rol satır satır yanar.
+Çelik ızgara ön görünüşte üç bölme olarak sabit durur. Bölmeler o sırayla
+dolar; döngü üç dolgunun yan yana durduğu karede biter (hareketsiz hâl de
+odur). Her etiket adını verdiği bölmenin üstünde durur; ayrı liste yoktur.
 
 Izgaranın ölçüleri sayfadaki yönetmen odası çiziminden (studyo-balat-12):
 34 cm'lik gözler, aralarında 1 cm'lik çubuk, bölme eni 159 cm (dört göz ve
-17 cm'lik bir yarım göz), yükseklik 210 cm (altı sıra). İki bölme çizilir.
+17 cm'lik bir yarım göz), yükseklik 210 cm (altı sıra). Ölçü yazılmaz: 159,
+34'ün katı olmadığı için soru doğuruyordu. Oran çizimde durur; her bölmenin
+sonundaki dar sütun o yarım gözdür.
 
 Dolguların yeri birer şemadır; üç görseldeki düzenin kopyası değildir.
-Karakterleri ayıran şey yoğunluktur: bölücü seyrek ve geçirgen (açık ofis
-izometriği), kitaplık kutulu ve raflı (yönetmen odası çizimi), sergileme
-ünitesi panellerle neredeyse dolu (sosyal alan görseli).
+Karakterleri ayıran şey içindekiler ve yoğunluktur: bölücü seyrek, bir sağa
+bir sola açılı panellerle geçirgen (açık ofis izometriği); kitaplık ahşap
+kutulu, raflı ve kitaplı (yönetmen odası çizimi); sergileme ünitesi düz
+panellerle neredeyse dolu, aralarda nesne duran ahşap kutular (sosyal alan
+görseli).
 
 Kullanım:  python motion/studyo-balat-shelf.py     -> motion/studyo-balat-shelf.svg
 """
+import math
 import os
 import sys
 
@@ -34,8 +40,9 @@ CELL, BAR = 34, 1                                    # göz ve çubuk (cm)
 HALF = 17                                            # bölme sonundaki yarım göz (cm)
 BAY = 159                                            # bölme eni (cm)
 HEIGHT = 210                                         # yükseklik (cm)
-COLS_PER_BAY, ROWS, BAYS = 4, 6, 2
-# sayfadaki sırayla: yer, İngilizce yer, rol, İngilizce rol
+COLS_PER_BAY, ROWS, BAYS = 4, 6, 3
+NCOL = COLS_PER_BAY + 1                              # bölmedeki sütun: dört göz + yarım göz
+# sayfadaki sırayla, bölme bölme: yer, İngilizce yer, rol, İngilizce rol
 ROLES = [
     ("açık ofis", "open office", "mekân bölücü", "space divider"),
     ("yönetmen odası", "director's room", "kitaplık", "bookshelves"),
@@ -43,181 +50,225 @@ ROLES = [
 ]
 
 # ------------------------------------------------------------------ geometri
-W, H = 1200, 400
-PX = (40, 640)                                       # panellerin sol kenarı
-S = 1.22                                             # cm -> birim
-GX, GY = 56, 78                                      # ızgaranın sol üst köşesi
+W, H = 1200, 404
+S = 1.5                                              # cm -> birim
+GY = 70                                              # ızgaranın üst kenarı
+GX = round((W - BAYS * BAY * S) / 2, 1)              # ızgara çerçevenin ortasında
 PITCH = (CELL + BAR) * S
-ROW0, ROW_H = 104, 66                                # sağ panelde rol satırları
-ROW_W = 440
+X_END, Y_END = GX + BAYS * BAY * S, GY + HEIGHT * S
+ROLE_Y, PLACE_DY = GY - 16, 21                       # rol satırı; yer satırı onun üstünde
+
+# dar ekran: ızgara çerçevenin enini doldurur
+M_PAD = 30                                           # çerçeve kenarına boşluk (viewBox birimi)
+M_K = (W - 2 * M_PAD) / (BAYS * BAY * S)
+M_TX, M_TY = M_PAD - M_K * GX, 14
+H_M = math.ceil((M_TY + M_K * (Y_END + 12)) / 4) * 4
+# yazı boyları: sınıf -> (masaüstü, 921-1100, 769-920, telefon); yer satırının rol satırına uzaklığı aynı sırayla
+FONT = {"pl": (14.5, 17, 20.5, 24), "rl": (16, 18.5, 21.5, 24)}
+PLACE_UP = (0, 3, 6, 9)                              # büyük yazıda yer satırı bu kadar yukarı çıkar
 
 
-def col_x(c):
-    """c. gözün sol kenarı ve eni (her bölmede 0-3 tam göz, 4 yarım göz)."""
-    bay, i = divmod(c, COLS_PER_BAY + 1)
+def col_x(bay, i):
+    """Bölmedeki i. sütunun sol kenarı ve eni (0-3 tam göz, 4 yarım göz)."""
     x = GX + bay * BAY * S + i * PITCH + BAR * S
     return x, (HALF if i == COLS_PER_BAY else CELL) * S
 
 
-def cell(c, r, cs=1, rs=1):
+def cell(bay, i, r, cs=1, rs=1):
     """Gözlerin kapladığı dikdörtgen: x, y, en, boy."""
-    x0, _ = col_x(c)
-    x1, w1 = col_x(c + cs - 1)
+    x0, _ = col_x(bay, i)
+    x1, w1 = col_x(bay, i + cs - 1)
     return x0, GY + r * PITCH + BAR * S, x1 + w1 - x0, rs * PITCH - BAR * S
 
 
-# ------------------------------------------------------------------ dolgular: (tür, sütun, sıra, sütun sayısı, sıra sayısı)
-DIVIDER = [("fold", c, r, 1, 1) for r in range(4) for c in (0, 1, 2, 3, 5, 6, 7, 8) if (c + r) % 2 == 0 and (c, r) not in ((2, 2), (7, 3), (8, 2))]
-DIVIDER += [("box", 2, 2, 2, 1), ("box", 7, 3, 2, 1), ("shelf", 0, 4, 2, 1), ("shelf", 5, 4, 2, 1), ("fold", 3, 4, 1, 1), ("fold", 8, 4, 1, 1)]
-BOOKCASE = [("box", 2, 0, 2, 1), ("box", 0, 2, 2, 1), ("box", 2, 3, 2, 1), ("box", 6, 1, 2, 1), ("box", 5, 3, 2, 1), ("box", 7, 4, 2, 1),
-            ("shelf", 0, 0, 2, 1), ("shelf", 2, 1, 2, 1), ("shelf", 0, 4, 2, 1), ("shelf", 5, 0, 2, 1), ("shelf", 7, 2, 2, 1), ("shelf", 5, 5, 2, 1),
-            ("fold", 0, 1, 1, 1), ("fold", 1, 3, 1, 1), ("fold", 2, 2, 1, 1), ("fold", 8, 1, 1, 1), ("fold", 5, 2, 1, 1), ("fold", 2, 4, 1, 1)]
-DISPLAY = [("panel", 0, 0, 2, 1), ("box", 2, 0, 1, 1), ("panel", 3, 0, 2, 1), ("panel", 5, 0, 1, 2), ("panel", 6, 0, 2, 1), ("box", 8, 0, 1, 1),
-           ("box", 0, 1, 1, 1), ("panel", 1, 1, 2, 1), ("panel", 3, 1, 1, 2), ("panel", 6, 1, 2, 1), ("panel", 8, 1, 2, 1),
-           ("panel", 0, 2, 2, 1), ("panel", 2, 2, 1, 2), ("box", 5, 2, 1, 1), ("panel", 6, 2, 1, 2), ("panel", 7, 2, 2, 1),
-           ("panel", 0, 3, 1, 2), ("box", 1, 3, 1, 1), ("panel", 3, 3, 2, 1), ("panel", 5, 3, 1, 1), ("box", 7, 3, 1, 1), ("panel", 8, 3, 2, 1),
-           ("panel", 1, 4, 2, 1), ("box", 3, 4, 1, 1), ("panel", 5, 4, 2, 1), ("panel", 7, 4, 1, 2), ("panel", 8, 4, 2, 1),
-           ("panel", 0, 5, 1, 1), ("panel", 1, 5, 2, 1), ("panel", 3, 5, 2, 1), ("box", 5, 5, 1, 1), ("panel", 6, 5, 1, 1)]
+# ------------------------------------------------------------------ dolgular: (tür, sütun, sıra, sütun sayısı, sıra sayısı, ek)
+# fold: açılı panel (ek = menteşe yönü)   panel: düz panel
+# box: masif ahşap kutu (ek = içindeki)   shelf: ahşap raf (ek = üstündeki)
+DIVIDER = ([("fold", i, r, 1, 1, 1 if r % 2 == 0 else -1) for r in range(5) for i in range(COLS_PER_BAY)
+            if (i + r) % 2 == 0 and (i, r) != (2, 2)]
+           + [("shelf", 1, 2, 2, 1, "plant")])
+BOOKCASE = [("shelf", 0, 0, 2, 1, "books"), ("box", 2, 0, 2, 1, "books"),
+            ("box", 0, 1, 2, 1, "books"), ("shelf", 2, 1, 2, 1, "vase"), ("shelf", 4, 1, 1, 1, "books"),
+            ("fold", 0, 2, 1, 1, 1), ("shelf", 1, 2, 2, 1, "books"), ("fold", 3, 2, 1, 1, -1),
+            ("shelf", 0, 3, 2, 1, "plant"), ("box", 2, 3, 2, 1, "books"), ("shelf", 4, 3, 1, 1, "books"),
+            ("box", 0, 4, 2, 1, "books"), ("shelf", 2, 4, 2, 1, "books"),
+            ("shelf", 0, 5, 2, 1, "books")]
+DISPLAY = [("box", 0, 0, 1, 1, "vase"), ("panel", 1, 0, 1, 2, ""), ("panel", 2, 0, 2, 1, ""), ("panel", 4, 0, 1, 2, ""),
+           ("panel", 0, 1, 1, 1, ""), ("panel", 2, 1, 1, 1, ""), ("box", 3, 1, 1, 1, "plant"),
+           ("panel", 0, 2, 2, 1, ""), ("panel", 2, 2, 1, 2, ""), ("panel", 3, 2, 1, 1, ""),
+           ("box", 0, 3, 1, 1, "vase"), ("panel", 1, 3, 1, 1, ""), ("panel", 3, 3, 1, 2, ""), ("panel", 4, 3, 1, 2, ""),
+           ("panel", 0, 4, 1, 2, ""), ("panel", 1, 4, 2, 1, ""),
+           ("panel", 1, 5, 1, 1, ""), ("box", 2, 5, 1, 1, "plant"), ("panel", 3, 5, 1, 1, "")]
 VARIANTS = (DIVIDER, BOOKCASE, DISPLAY)
 
 # ------------------------------------------------------------------ zamanlama (sn)
-T = 15.0
-D0 = 1.2
-T_V = (1.0, 5.0, 9.0)                                # üç karakterin başlangıcı
-T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 13.0, 13.4, 13.5, 13.8, 14.2
+T = 12.4
+D0 = 1.0
+T_V = (0.6, 3.3, 6.0)                                # üç bölmenin dolmaya başladığı an
+WAVE = 0.09                                          # dolgu çaprazlama dalga hâlinde oturur
+T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 10.5, 10.9, 11.0, 11.3, 11.7
 
 M = kit.Moves(NS, T, T_RESET)
 p = M.p
 
 
-def piece(kind, c, r, cs, rs, t):
-    x, y, w, h = cell(c, r, cs, rs)
-    cls = M.cls("pop", t, 0.3)
-    if kind == "box":                                # masif ahşap kutu: önü açık, arkası görünür
-        return (f'<g class="{cls}"><rect class="bx" x="{f(x + 1.5)}" y="{f(y + 1.5)}" width="{f(w - 3)}" height="{f(h - 3)}"/>'
-                f'<rect class="bi" x="{f(x + 7)}" y="{f(y + 7)}" width="{f(w - 14)}" height="{f(h - 14)}"/></g>')
-    if kind == "panel":                              # düz panel
-        return f'<rect class="pn {cls}" x="{f(x + 1.5)}" y="{f(y + 1.5)}" width="{f(w - 3)}" height="{f(h - 3)}"/>'
-    if kind == "fold":                               # açılı duran panel
-        return f'<path class="fd {cls}" d="M{f(x + 2)} {f(y + 1.5)}L{f(x + w * 0.62)} {f(y + 5)}V{f(y + h - 5)}L{f(x + 2)} {f(y + h - 1.5)}Z"/>'
-    # raf: gözün altında tabla, üstünde birkaç kitap
-    books = "".join(f"M{f(x + 8 + i * 6)} {f(y + h - 4)}v{-(h * 0.5 + (3 if i % 2 else 0)):.1f}" for i in range(4))
-    return f'<g class="{cls}"><path class="sh" d="M{f(x + 1)} {f(y + h - 2.5)}h{f(w - 2)}"/><path class="bk" d="{books}"/></g>'
+# ------------------------------------------------------------------ nesneler
+def books(x, base, n, hmax, step=6.5):
+    """Yan yana duran kitap sırtları."""
+    return "".join(f"M{f(x + k * step)} {f(base)}v{f(-hmax * (0.92, 0.74, 1.0, 0.82, 0.66, 0.88)[k % 6])}" for k in range(n))
 
 
-# ------------------------------------------------------------------ sol panel: ızgara ve dolgular
+def vase(cx, b, hh=20):
+    return (f"M{f(cx - 4)} {f(b)}h8l2.5 {f(-hh * 0.42)}q0 {f(-hh * 0.22)} -4.5 {f(-hh * 0.28)}v{f(-hh * 0.3)}h-4"
+            f"v{f(hh * 0.3)}q-4.5 {f(hh * 0.06)} -4.5 {f(hh * 0.28)}Z")
+
+
+def plant(cx, b):
+    pot = f"M{f(cx - 5)} {f(b - 9)}h10l-1.5 9h-7Z"
+    leaves = "".join(f"M{f(cx)} {f(b - 9)}q{dx * 0.3:.1f} {-h * 0.7:.1f} {dx} {-h}" for dx, h in ((-9, 12), (-3, 19), (4, 18), (9, 11)))
+    return pot, leaves
+
+
+def piece(bay, kind, i, r, cs, rs, extra):
+    x, y, w, h = cell(bay, i, r, cs, rs)
+    cls = M.cls("pop", round(T_V[bay] + (i + r) * WAVE, 2), 0.3)
+    if kind == "panel":                              # düz panel; birden çok gözü kaplayan panel arkasındaki çubuğu örter
+        box = f'x="{f(x + 2)}" y="{f(y + 2)}" width="{f(w - 4)}" height="{f(h - 4)}"'
+        return f'<g class="{cls}"><rect class="un" {box}/><rect class="pn" {box}/></g>'
+    if kind == "fold":                               # açılı duran panel; menteşesi bir solda bir sağda
+        a, b = (x + 2, x + w * 0.64) if extra > 0 else (x + w - 2, x + w * 0.36)
+        return f'<path class="fd {cls}" d="M{f(a)} {f(y + 1.5)}L{f(b)} {f(y + 6)}V{f(y + h - 6)}L{f(a)} {f(y + h - 1.5)}Z"/>'
+    if kind == "box":                                # masif ahşap kutu: önü açık, içi görünür
+        box = f'x="{f(x + 1.5)}" y="{f(y + 1.5)}" width="{f(w - 3)}" height="{f(h - 3)}"'
+        o = (f'<rect class="un" {box}/><rect class="bx" {box}/>'
+             f'<rect class="bi" x="{f(x + 7)}" y="{f(y + 7)}" width="{f(w - 14)}" height="{f(h - 14)}"/>')
+        base = y + h - 7.6
+        if extra == "books":
+            o += f'<path class="bk" d="{books(x + 13, base, 7, h - 20)}"/>'
+        elif extra == "vase":
+            o += f'<path class="ob" d="{vase(x + w / 2, base, 21)}"/>'
+        elif extra == "plant":
+            pot, leaves = plant(x + w / 2, base)
+            o += f'<path class="ob" d="{pot}"/><path class="lf" d="{leaves}"/>'
+        return f'<g class="{cls}">{o}</g>'
+    # raf: gözün altında ahşap tabla, üstünde duranlar
+    base = y + h - 4.4
+    o = f'<path class="sh" d="M{f(x + 1.5)} {f(y + h - 2.4)}h{f(w - 3)}"/>'
+    if extra == "books":
+        o += f'<path class="bk" d="{books(x + 8, base, 2 if w < 40 else 9, h * 0.6)}"/>'
+    elif extra == "vase":
+        o += f'<path class="ob" d="{vase(x + w * 0.27, base, 23)}"/><path class="bk" d="{books(x + w * 0.56, base, 4, h * 0.56)}"/>'
+    else:
+        pot, leaves = plant(x + w * 0.3, base)
+        o += f'<path class="ob" d="{pot}"/><path class="lf" d="{leaves}"/><path class="bk" d="{books(x + w * 0.62, base, 3, h * 0.5)}"/>'
+    return f'<g class="{cls}">{o}</g>'
+
+
+# ------------------------------------------------------------------ ızgara, dolgular, etiketler
 def grid():
-    o = ['<g class="p1">']
-    x_end = GX + BAYS * BAY * S
-    y_end = GY + HEIGHT * S
-    o.append(draw_path("ink", seg(GX - 26, y_end, x_end + 26, y_end, 0.4, 0, 0.6), 0.1, 0.6))
+    o = [draw_path("ink", seg(GX - 30, Y_END, X_END + 30, Y_END, 0.4, 0, 0.6), 0.1, 0.7)]
     lines = ""
     for bay in range(BAYS):
-        for i in range(COLS_PER_BAY + 2):
+        for i in range(NCOL + (1 if bay == BAYS - 1 else 0)):     # bölmenin son çizgisi sonraki bölmenin ilkidir
             x = GX + bay * BAY * S + (i * PITCH if i <= COLS_PER_BAY else BAY * S) + BAR * S / 2
-            lines += f"M{f(x)} {GY}V{f(y_end)}"
+            lines += f"M{f(x)} {GY}V{f(Y_END)}"
     for r in range(ROWS + 1):
-        y = GY + r * PITCH + BAR * S / 2 if r < ROWS else y_end - BAR * S / 2
-        lines += f"M{GX} {f(y)}H{f(x_end + BAR * S)}"
+        y = GY + r * PITCH + BAR * S / 2 if r < ROWS else Y_END - BAR * S / 2
+        lines += f"M{f(GX)} {f(y)}H{f(X_END + BAR * S)}"
     o.append(draw_path("st", lines, 0.2, 1.0))
-    # ölçüler: bir göz, bir bölme, yükseklik
-    x0, w0 = col_x(0)
-    xb = GX + BAY * S
-    o.append(f'<g class="fade" style="--d:.9s"><path class="dm" d="M{f(x0)} {GY - 12}h{f(w0)}M{f(x0)} {GY - 17}v10M{f(x0 + w0)} {GY - 17}v10'
-             f'M{f(GX)} {GY - 36}H{f(xb)}M{f(GX)} {GY - 41}v10M{f(xb)} {GY - 41}v10'
-             f'M{f(x_end + 18)} {GY}V{f(y_end)}M{f(x_end + 13)} {GY}h10M{f(x_end + 13)} {f(y_end)}h10"/>'
-             + text(x0 + w0 + 8, GY - 8, str(CELL), "nb") + text((GX + xb) / 2, GY - 42, str(BAY), "nb", None, ' text-anchor="middle"')
-             + text(x_end + 26, (GY + y_end) / 2 + 5, str(HEIGHT), "nb") + text(x_end + 26, (GY + y_end) / 2 + 22, "cm", "cp") + "</g>")
-    parts = []
-    for v, items in enumerate(VARIANTS):
-        body = "".join(piece(kind, c, r, cs, rs, T_V[v] + (k % 9) * 0.07) for k, (kind, c, r, cs, rs) in enumerate(items))
-        if v < len(VARIANTS) - 1:
-            body = f'<g class="{M.cls("hide", T_V[v + 1] - 0.45, 0.35)}">{body}</g>'
-        parts.append(body)
-    o.append(dyn(*parts))
-    o.append("</g>")
     return o
 
 
-# ------------------------------------------------------------------ sağ panel: üç rol
-def roles():
-    o = ['<g class="p2">']
-    o.append('<g class="fade" style="--d:.3s">' + text(0, 40, "tek ızgara, üç karakter", "tt", "one grid, three characters") + "</g>")
+def fills():
     parts = []
-    for k, (place, place_en, role, role_en) in enumerate(ROLES):
-        y = ROW0 + k * ROW_H
-        o.append(f'<g class="fade" style="--d:{pc(0.4 + k * 0.08)}s"><circle class="dk" cx="12" cy="{y - 5}" r="10"/>'
-                 + text(12, y - 0.5, str(k + 1), "dn", None, ' text-anchor="middle"')
-                 + text(36, y - 8, place, "cp", place_en) + text(36, y + 12, role, "rl", role_en) + "</g>")
-        hl = f'<rect class="hl {M.cls("show", T_V[k], 0.3)}" x="-8" y="{y - 32}" width="{ROW_W + 16}" height="56" rx="4"/>'
-        parts.append(hl if k == len(ROLES) - 1 else f'<g class="{M.cls("hide", T_V[k + 1] - 0.3, 0.3)}">{hl}</g>')
-    bottom = ROW0 + (len(ROLES) - 1) * ROW_H + 40
-    o.append(f'<g class="fade" style="--d:.7s"><path class="rule" d="M0 {bottom}H{ROW_W}"/>'
-             f'<path class="st" d="M2 {bottom + 26}h22M2 {bottom + 20}v12M13 {bottom + 20}v12M24 {bottom + 20}v12"/>'
-             + text(36, bottom + 31, "ızgara: siyah boyalı çelik", "cp", "grid: black-painted steel")
-             + f'<rect class="bx" x="3" y="{bottom + 46}" width="20" height="14"/>'
-             + text(36, bottom + 58, "kutular: masif ahşap", "cp", "boxes: solid timber") + "</g>")
-    o.append(dyn(*parts))
-    o.append("</g>")
-    return o
+    for bay, items in enumerate(VARIANTS):
+        place, place_en, role, role_en = ROLES[bay]
+        x0, x1 = GX + bay * BAY * S + BAR * S, GX + (bay + 1) * BAY * S
+        cx = (x0 + x1) / 2
+        # etiket bölmenin üstünde; ince ayraç bölmenin enini gösterir
+        parts.append(f'<g class="{M.cls("show", round(T_V[bay] - 0.25, 2), 0.4)}">'
+                     f'<path class="brk" d="M{f(x0 + 3)} {GY - 4}v-4H{f(x1 - 3)}v4"/>'
+                     + text(cx, ROLE_Y - PLACE_DY, place, "pl", place_en) + text(cx, ROLE_Y, role, "rl", role_en) + "</g>")
+        parts.append("".join(piece(bay, *it) for it in items))
+    return dyn(*parts)
 
 
 # ------------------------------------------------------------------ stil
 def css():
     loop = "var(--T) linear var(--d0) infinite backwards"
+
+    def fonts(k):
+        return "".join(f".{NS} .{c}{{font-size:{pc(v[k])}px}}" for c, v in FONT.items()) + f".{NS} .pl{{transform:translateY(-{PLACE_UP[k]}px)}}"
+    phone = kit.phone_fonts(NS, {c: v[3] for c, v in FONT.items()}, W, M_K) + f".{NS} .pl{{transform:translateY(-{PLACE_UP[3]}px)}}"
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
-.{NS} .p1{{transform:translate({PX[0]}px,0)}}
-.{NS} .p2{{transform:translate({PX[1]}px,0)}}
-.{NS} .st{{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round}}
-.{NS} .bx{{fill:var(--hot);fill-opacity:.3;stroke:var(--hot);stroke-width:1.5;stroke-linejoin:round}}
-.{NS} .bi{{fill:var(--paper);fill-opacity:.55;stroke:var(--hot);stroke-width:1;stroke-linejoin:round}}
-.{NS} .pn{{fill:var(--ink);fill-opacity:.1;stroke:var(--ink2);stroke-width:1.1}}
-.{NS} .fd{{fill:var(--ink);fill-opacity:.16;stroke:var(--ink2);stroke-width:1;stroke-linejoin:round}}
-.{NS} .sh{{fill:none;stroke:var(--hot);stroke-width:3;stroke-linecap:round}}
-.{NS} .bk{{fill:none;stroke:var(--ink2);stroke-width:3;stroke-linecap:butt}}
-.{NS} .dm{{fill:none;stroke:var(--ink2);stroke-width:1.1;stroke-linecap:round}}
-.{NS} .rule{{fill:none;stroke:var(--ink3);stroke-width:1}}
-.{NS} .dk{{fill:var(--ink)}}
-.{NS} .dn{{font-size:11.5px;font-weight:600;fill:var(--paper)}}
-.{NS} .hl{{fill:var(--hot);fill-opacity:.14}}
-.{NS} .tt{{font-size:15px;font-weight:600;fill:var(--ink)}}
-.{NS} .nb{{font-size:13.5px;font-weight:600;fill:var(--ink)}}
-.{NS} .cp{{font-size:12.5px;fill:var(--ink3)}}
-.{NS} .rl{{font-size:15px;font-weight:600;fill:var(--ink)}}
+.{NS} .st{{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round}}
+.{NS} .un{{fill:var(--paper)}}
+.{NS} .bx{{fill:var(--hot);fill-opacity:.28;stroke:var(--hot);stroke-width:1.5;stroke-linejoin:round}}
+.{NS} .bi{{fill:var(--paper);fill-opacity:.62;stroke:var(--hot);stroke-width:1;stroke-linejoin:round}}
+.{NS} .pn{{fill:var(--ink);fill-opacity:.09;stroke:var(--ink2);stroke-width:1.1}}
+.{NS} .fd{{fill:var(--ink);fill-opacity:.14;stroke:var(--ink2);stroke-width:1;stroke-linejoin:round}}
+.{NS} .sh{{fill:none;stroke:var(--hot);stroke-width:3.2;stroke-linecap:round}}
+.{NS} .bk{{fill:none;stroke:var(--ink2);stroke-width:3.6;stroke-linecap:butt}}
+.{NS} .ob{{fill:var(--paper);stroke:var(--ink2);stroke-width:1.2;stroke-linejoin:round}}
+.{NS} .lf{{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-linecap:round}}
+.{NS} .brk{{fill:none;stroke:var(--ink3);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}}
+.{NS} .pl{{fill:var(--ink3);text-anchor:middle}}
+.{NS} .rl{{font-weight:600;fill:var(--ink);text-anchor:middle}}
+{fonts(0)}
 {M.base_css()}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
 @keyframes {NS}-dip{{0%,{p(T_DIP0)}%{{opacity:1}}{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}{p(T_UP1)}%,100%{{opacity:1}}}}
 {M.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .tt,.{NS} .rl{{font-size:17.5px}}.{NS} .nb{{font-size:15.5px}}.{NS} .cp{{font-size:15px}}}}
-@media (max-width:768px){{.{NS} .root{{transform:scale(2)}}.{NS} .p2{{transform:translate({PX[0]}px,{H}px)}}{kit.base_css_mobile(NS)}.{NS} .st{{stroke-width:1.8}}.{NS} .bx{{stroke-width:1.9}}.{NS} .pn,.{NS} .fd{{stroke-width:1.4}}.{NS} .dm{{stroke-width:1.4}}.{NS} .tt,.{NS} .rl{{font-size:17.5px}}.{NS} .nb{{font-size:15.5px}}.{NS} .cp{{font-size:15px}}}}
+@media (min-width:921px) and (max-width:1100px){{{fonts(1)}}}
+@media (min-width:769px) and (max-width:920px){{{fonts(2)}}}
+@media (max-width:768px){{.{NS} .root{{transform:translate({pc(M_TX)}px,{M_TY}px) scale({pc(M_K)})}}{kit.base_css_mobile(NS)}.{NS} .st{{stroke-width:1.9}}.{NS} .bx{{stroke-width:1.9}}.{NS} .bi{{stroke-width:1.3}}.{NS} .pn,.{NS} .fd{{stroke-width:1.5}}.{NS} .ob,.{NS} .lf{{stroke-width:1.5}}.{NS} .brk{{stroke-width:1.5}}{phone}}}
 """.strip()
 
 
 # ------------------------------------------------------------------ çizim
 def build():
-    body = grid() + roles()
+    body = grid() + [fills()]
     # stil en son yazılır: hareket sınıfları gövde üretilirken kaydedilir
     return "\n".join([kit.svg_open(NS, W, H, "xMidYMin meet"), f"<style>{css()}</style>", '<g class="root">'] + body + ["</g></svg>"])
+
+
+def cover(items):
+    """Dolgunun kapladığı gözler: {(sütun, sıra)}; üst üste binme ve taşma olursa durur."""
+    used = set()
+    for kind, i, r, cs, rs, _ in items:
+        assert 0 <= i and i + cs <= NCOL and 0 <= r and r + rs <= ROWS, (kind, i, r)
+        for cc in range(i, i + cs):
+            for rr in range(r, r + rs):
+                assert (cc, rr) not in used, (kind, cc, rr)
+                used.add((cc, rr))
+    return used
 
 
 def check():
     assert COLS_PER_BAY * (CELL + BAR) + HALF + 2 * BAR == BAY                    # dört göz + yarım göz = 159 cm
     assert (ROWS - 1) * (CELL + BAR) + CELL + BAR == HEIGHT                        # altı sıra = 210 cm
-    n_cols = BAYS * (COLS_PER_BAY + 1)
-    for items in VARIANTS:                                                        # dolgular ızgaranın içinde, üst üste binmeden
-        used = set()
-        for kind, c, r, cs, rs in items:
-            assert 0 <= c and c + cs <= n_cols and 0 <= r and r + rs <= ROWS, (kind, c, r)
-            assert c // (COLS_PER_BAY + 1) == (c + cs - 1) // (COLS_PER_BAY + 1), (kind, c, r)     # bölmeyi aşmaz
-            for cc in range(c, c + cs):
-                for rr in range(r, r + rs):
-                    assert (cc, rr) not in used, (kind, cc, rr)
-                    used.add((cc, rr))
-    assert GX + BAYS * BAY * S + 70 < 520 and GY + HEIGHT * S + 20 < H
-    assert ROW0 + (len(ROLES) - 1) * ROW_H + 110 < H
-    assert all(T_V[i] + 3 < T_V[i + 1] for i in range(2)) and T_V[-1] + 3 < T_DIP0
+    assert len(VARIANTS) == len(ROLES) == BAYS
+    n = [len(cover(items)) for items in VARIANTS]
+    assert n[0] < n[1] < n[2] and n[0] <= NCOL * ROWS * 0.4 and n[2] >= NCOL * ROWS * 0.9      # seyrek, orta, neredeyse dolu
+    assert all(k == "fold" or k == "shelf" for k, *_ in DIVIDER)                   # bölücüde kutu ve düz panel yok
+    assert sum(1 for k, *rest in BOOKCASE if rest[-1] == "books") >= 8             # kitaplığı kitaplar tanıtır
+    assert all(k in ("panel", "box") for k, *_ in DISPLAY)
+    assert GX > 150 and abs(GX + X_END - W) < 1 and Y_END + 14 <= H
+    # yazı: masaüstünde en dar çerçevede (1101 px) ve iki ara dilimin başında 11 px'in altına inmez
+    for k, vw in ((0, 1101), (1, 921), (2, 769)):
+        assert min(v[k] for v in FONT.values()) * 0.85 * vw / W >= 10.95, (k, vw)
+    # etiketler bölmesinin içinde kalır (tek aralıklı yazıda harf eni en çok 0,62 em sayıldı); dar ekranda taşma çerçevede kalır
+    for k, room in ((0, 0), (1, 0), (2, 0), (3, (M_PAD - 6) / M_K)):
+        for place, place_en, role, role_en in ROLES:
+            for s, c in ((place, "pl"), (place_en, "pl"), (role, "rl"), (role_en, "rl")):
+                assert len(s) * 0.62 * FONT[c][k] <= BAY * S + 2 * room, (s, k)
+        assert ROLE_Y - PLACE_DY - PLACE_UP[k] - FONT["pl"][k] * 0.78 >= 4, k       # üst satır çerçevenin içinde
+    assert kit.phone_frame(W, H_M) <= kit.PHONE_MAX_H and M_TY + M_K * (Y_END + 6) <= H_M
+    assert M_K * GX + M_TX >= M_PAD - 0.5 and M_K * X_END + M_TX <= W - M_PAD + 0.5
+    assert 12 <= T <= 18 and all(T_V[i] + 2.5 <= T_V[i + 1] for i in range(2))
+    assert T_V[-1] + (NCOL + ROWS - 2) * WAVE + 0.3 + 2.5 <= T_DIP0 and T_UP1 < T
 
 
 if __name__ == "__main__":

@@ -3,14 +3,14 @@
 
 Sayfadaki karşılaştırma kartlarının (tek ışık ölçerli cephe sistemleri: "cepheyi
 korur"; ShadeAI: "çalışanın noktasını korur") planda hareketli hali. Aynı üç ofis
-ve aynı güneş yan yana iki kez oynar:
+ve aynı güneş yan yana iki kez oynar; soru tektir: hangi pencerenin perdesi iner?
 
   tek ışık ölçer   cepheye bakan ölçer güneşi görür, altı perdenin altısı da iner;
                    güneş yürür, hiçbir şey değişmez
-  ShadeAI          güneş lekesi bir oturma yerine varınca o yerden güneşe çizgi
-                   çekilir ("oturulan noktadan güneşe çizgi"), yalnızca çizginin
-                   geçtiği pencerenin perdesi, çizgiyi kesecek kadar iner
-                   ("gereken kadar inen perde"); öbür pencereler açık kalır
+  ShadeAI          güneş bir oturma yerine varınca o masa vurgu rengine döner ve
+                   o yerden güneşe çizgi çekilir ("oturulan noktadan güneşe çizgi");
+                   yalnızca çizginin geçtiği pencerenin perdesi iner, güneş o
+                   pencerede kesilir; öbür pencereler açık kalır
 
 Başlık animasyonu aynı kararı kesitte gösterir (perde ne kadar iner); bu çizim
 planda gösterir (hangi perde iner). İkisi aynı ofisi kullanır: göz, perde ve masa
@@ -32,10 +32,17 @@ planda gösterir (hangi perde iner). İkisi aynı ofisi kullanır: göz, perde v
     yakın sıralar "perde gereken yer", derindekiler "öteki oturma yerleri".
   - Tek ışık ölçerli sistemin "güneş cepheye vurunca bütün perdeler iner" diye
     çizilmesi, karttaki "cepheyi korur" ifadesinin okumasıdır.
-  - Planda inik perde kalın düz çizgi, toplu perde (kesit düzleminin üstünde)
-    ince kesik çizgidir. Sayı yoktur.
+  - Pencerenin iki hali ayrı çizilir. Açık: boşluktan içeri leke girer, toplu perde
+    (kesit düzleminin üstünde) ince kesik çizgidir. Kapalı: boşluğu kalın dolu bir
+    şerit kapatır, dışarıdan gelen ışık o şeritte biter, içeride leke kalmaz.
+  - İnik ShadeAI perdesinin arkası lekesiz çizilir: perde, oturanın gözüne giden
+    güneşi keser. Perdenin altından giren güneş göz hizasında oturanın önünde biter
+    (aşağıda denetlenir); o parça kesitte (başlık) görülür, planda çizilmez. Perdenin
+    ne kadar indiği de bu çizimin konusu değildir.
+  - Sayı yoktur.
 
-Dar ekranda iki plan alt alta gelir.
+Dar ekranda iki plan alt alta gelir (çerçeve 440 px'in altında kalır): karşılaştırma
+iki planı birlikte görmeyi ister.
 
 Kullanım:  python motion/shadeai-plan.py     -> motion/shadeai-plan.svg
 """
@@ -65,8 +72,9 @@ CHAIR = (9 * hdr.K / HM, 26 * hdr.K / HM)            # oturak: gözün önünde 
 MARGIN = hdr.MARGIN / HM                             # perde, çizgiyi kestiği yerin bu kadar altına iner
 
 # ------------------------------------------------------------------ plan (panel içi koordinat)
-W, H = 1200, 352
+W, H = 1200, 358
 PX = (40.0, 640.0)             # panellerin sol kenarı
+MOB_PX = 34.0                  # dar ekranda (2 kat büyür, paneller alt alta) panelin sol kenarı
 PANEL_W = 520.0
 M = 45.0                       # 1 metre
 X0 = 8.0                       # ilk bölme duvarının sol yüzü
@@ -76,10 +84,11 @@ WINS = ((0.40, 1.60), (2.00, 3.20))                  # bir odadaki pencereler (o
 WIN_W = WINS[0][1] - WINS[0][0]
 DESK_W = 1.40
 CHAIR_W = 0.46
-Y_OUT = 128.0                  # cephenin dış yüzü
+Y_OUT = 134.0                  # cephenin dış yüzü
 Y_IN = Y_OUT + REVEAL * M      # perde düzlemi (cephenin iç yüzü)
 Y_GLASS = Y_IN - GLASS * M
 Y_BL = Y_IN + 2.0              # perde çizgisi
+BL_W = (6.0, 7.5)              # inik perdenin şeridi: geniş ve dar ekrandaki kalınlığı
 SHOWN = 4.25                   # planda görünen oda derinliği (m)
 Y_BOT = Y_IN + SHOWN * M
 ROOM_U, PART_U = ROOM * M, PART * M
@@ -165,16 +174,16 @@ def entry(sx, win):
     return hi
 
 
-def retreat(a):
-    """İnen perdenin bıraktığı lekenin boyu (lekenin tam boyuna oranı): çizgi artık perdede kesilir."""
-    return (SEAT - MARGIN / tan_profile(a)) / reach(a)
+def under_hem(a):
+    """İnik ShadeAI perdesinin altından giren güneşin göz hizasında vardığı derinlik (m): çizilmez, denetlenir."""
+    return SEAT - MARGIN / tan_profile(a)
 
 
 # güneş simgesi: plandaki yönü gösterir, cephenin önünde yatık bir yay üstünde yürür
 SUN_R = 8.0
 SUN_EXT = SUN_R + 7.0          # simgenin, ışın çizgileriyle birlikte yarıçapı
 SUN_G = 200.0                  # yay, yön çizgisinin plandaki dayanağından bu kadar yukarıda
-SUN_Y, SUN_SAG = 80.0, 8.0
+SUN_Y, SUN_SAG = 84.0, 8.0
 PATH_PAD = 25.0                # noktalı yol, simgenin yürüdüğü aralığın iki yanına bu kadar taşar
 
 
@@ -201,8 +210,11 @@ DOME_R = 6.0
 ARCS = (10.5, 15.0)
 
 # yazılar: başlık ve alt başlığın taban çizgisi; alt başlığın alt ucu (ç, ş kuyrukları)
-TT_Y, SUB_Y = 30.0, 50.0
-SUB_BOTTOM = SUB_Y + 4.0
+TT_Y, SUB_Y = 28.0, 52.0
+SUB_BOTTOM = SUB_Y + 5.0
+FONT = {"tt": (16.5, 22, 21), "sb": (14.5, 20.5, 19.5)}       # yazı boyu: geniş, orta, dar ekran
+TITLES = {"man": (("tek ışık ölçer", "single photosensor"), ("cepheyi korur", "protects the façade")),
+          "sys": (("ShadeAI", None), ("çalışanın noktasını korur", "protects the person's position"))}
 
 
 # ------------------------------------------------------------------ zamanlama (sn)
@@ -214,6 +226,8 @@ T_BEAM = 0.9                   # ışık içeri girer
 T_SENSE = 1.6                  # ölçer güneşi görür
 T_DOWN = 1.9                   # tek ölçer: bütün perdeler iner
 T_MOVE0, T_MOVE1 = 3.0, 9.4    # güneş yürür
+# ShadeAI, güneş bir oturma yerine vardıktan sonra: çizgi uzar, perde iner, leke o pencerede kesilir
+HIT_LINE, HIT_DOWN, HIT_CUT = 0.05, 0.4, 0.45
 T_DIP0, T_DIP1, T_RESET, T_UP0, T_UP1 = 12.4, 12.8, 12.9, 13.2, 13.6
 STEPS = 24
 
@@ -300,16 +314,19 @@ def furniture(dl):
 
 
 def beams(kind):
-    """Dışarıdan gelen ışın demetleri ve içerideki lekeler: hepsi güneşle birlikte yatar."""
+    """Dışarıdan gelen ışın demetleri ve içerideki lekeler: hepsi güneşle birlikte yatar.
+
+    Perdesi inen pencerenin lekesi söner: ışık o pencerede, perdenin şeridinde biter.
+    """
     wu = WIN_W * M
     outs, ins = "", [""] * N
     for (i, j, a, _) in windows():
         outs += (f'<g transform="translate({f(a)} {f(Y_IN)})"><g class="bm">'
                  f'<rect fill="url(#{NS}-bg)" x="0" y="{f(-E0)}" width="{f(wu)}" height="{f(E0)}"/></g></g>')
-        patch = kit.wash(0, 0, wu, L0)
+        cell = f'<g transform="translate({f(a)} {f(Y_IN)})"><g class="bm">{kit.wash(0, 0, wu, L0)}</g></g>'
         if kind == "sys" and (i, j) in HITS:
-            patch = f'<g class="rt rt-{HITS[(i, j)][0]}">{patch}</g>'
-        ins[i] += f'<g transform="translate({f(a)} {f(Y_IN)})"><g class="bm">{patch}</g></g>'
+            cell = f'<g class="{MV.cls("hide", HITS[(i, j)][1] + HIT_CUT, 0.4)}">{cell}</g>'
+        ins[i] += cell
     inside = "".join(f'<g clip-path="url(#{NS}-r{i})">{ins[i]}</g>' for i in range(N))
     if kind == "man":
         inside = f'<g class="{MV.cls("hide", T_DOWN + 0.1, 0.3)}">{inside}</g>'
@@ -331,8 +348,20 @@ def hatch():
     return [dyn(f'<g class="{MV.cls("show", T_DOWN + 0.3, 0.6)}">{o}</g>')]
 
 
+def reached():
+    """ShadeAI: güneşin vardığı masa vurgu rengine döner (neden); perde ondan sonra iner (sonuç)."""
+    o = []
+    for name, (room, sx, j) in WSEATS.items():
+        t = HITS[(room, j)][1]
+        x0, y0, x1, y1 = desk_box(room, sx, SEAT)
+        x, y, w, h = rx(room, x0), ry(y0), (x1 - x0) * M, (y1 - y0) * M
+        o.append(f'<g class="{MV.cls("show", t, 0.3)}">{kit.wash(x, y, w, h)}'
+                 f'<path class="dsk" d="{kit.rect_sk(x, y, w, h, 0.3, 1.4)}"/></g>')
+    return [dyn(*o)]
+
+
 def blinds(kind, dl):
-    """Her pencerede bir perde: toplu olan ince kesik çizgi, inen kalın düz çizgi."""
+    """Her pencerede bir perde: toplu olan ince kesik çizgi, inen boşluğu kapatan kalın dolu şerit."""
     up = "".join(f"M{f(a + 2)} {f(Y_BL)}H{f(b - 2)}" for (_, _, a, b) in windows())
     o = [f'<path class="blu fade" d="{up}" style="{d_(dl + 1.2)}"/>']
     down = []
@@ -340,10 +369,10 @@ def blinds(kind, dl):
         if kind == "man":
             t = T_DOWN + abs((a + b) / 2 - XC) / 250 * 0.25         # ölçerden dışarı doğru sırayla
         elif (i, j) in HITS:
-            t = HITS[(i, j)][1] + 0.1
+            t = HITS[(i, j)][1] + HIT_DOWN                          # çizgi pencereye vardıktan sonra
         else:
             continue
-        down.append(f'<path class="bld {MV.cls("show", t, 0.25)}" d="M{f(a + 1)} {f(Y_BL)}H{f(b - 1)}"/>')
+        down.append(f'<path class="bld {MV.cls("show", t, 0.25)}" d="M{f(a)} {f(Y_BL)}H{f(b)}"/>')
     o.append(dyn(*down))
     return o
 
@@ -360,7 +389,7 @@ def sight_lines():
             ticks += f"M{f(5.5 * ca)} {f(5.5 * sa)}L{f(11.5 * ca)} {f(11.5 * sa)}"
         o.append(f'<g clip-path="url(#{NS}-ln)"><g transform="translate({f(x)} {f(y)})"><g class="ln">'
                  f'<path class="glr glr-{name}" d="{ticks}"/>'
-                 f'<path class="sight {MV.cls("grow", t + 0.05, 0.35)}" d="M0 -3V-150"/></g></g></g>')
+                 f'<path class="sight {MV.cls("grow", t + HIT_LINE, 0.35)}" d="M0 -3V-150"/></g></g></g>')
         o.append(f'<circle class="eye {MV.cls("pop", t, 0.3)}" cx="{f(x)}" cy="{f(y)}" r="2.8"/>')
     return [dyn(*o)]
 
@@ -389,10 +418,7 @@ def sensor(dl):
 
 
 def titles(kind, dl):
-    if kind == "man":
-        tt, sb = ("tek ışık ölçer", "single photosensor"), ("cepheyi korur", "protects the façade")
-    else:
-        tt, sb = ("ShadeAI", None), ("çalışanın noktasını korur", "protects the person's position")
+    tt, sb = TITLES[kind]
     return [text(X0, TT_Y, tt[0], "tt fade", tt[1], f' style="{d_(dl + .2)}"'),
             text(X0, SUB_Y, sb[0], "sb fade", sb[1], f' style="{d_(dl + .35)}"')]
 
@@ -401,7 +427,10 @@ def panel(kind, cls, dl):
     body = beams(kind)
     if kind == "man":
         body += hatch()
-    body += furniture(dl) + structure(dl) + blinds(kind, dl)
+    body += furniture(dl)
+    if kind == "sys":
+        body += reached()
+    body += structure(dl) + blinds(kind, dl)
     if kind == "sys":
         body += sight_lines()
     body += sun(dl)
@@ -439,20 +468,21 @@ def sweep(name, fmt):
 def keyframes():
     out = [sweep("bm", bm_tf), sweep("ln", lambda a: f"rotate({pc(a)}deg)"), sweep("sun", sun_tf)]
     for name, t in HITS.values():
-        t0, t1 = t + 0.1, t + 0.55
-        rows = [f"0%,{p(t0)}%{{transform:scaleY(1);animation-timing-function:{EASE}}}", f"{p(t1)}%{{transform:scaleY({pc(retreat(a_of(t1)))})}}"]
-        rows += [f"{p(s)}%{{transform:scaleY({pc(retreat(a_of(s)))})}}" for s in SAMPLES if t1 + 0.05 < s < T_MOVE1]
-        rows += [f"{p(T_MOVE1)}%,{R0}%{{transform:scaleY({pc(retreat(A_END))})}}", f"{R1}%,100%{{transform:scaleY(1)}}"]
-        out.append(kf(f"rt-{name}", *rows))
-        out.append(kf(f"glr-{name}", f"0%,{p(t - 0.2)}%{{opacity:0}}", f"{p(t)}%,{p(t + 0.25)}%{{opacity:1}}", f"{p(t + 0.6)}%,100%{{opacity:0}}"))
+        # göz kamaşması: güneş vardığı an yanar, perde inince söner
+        out.append(kf(f"glr-{name}", f"0%,{p(t - 0.2)}%{{opacity:0}}", f"{p(t)}%,{p(t + HIT_DOWN)}%{{opacity:1}}",
+                      f"{p(t + HIT_DOWN + 0.25)}%,100%{{opacity:0}}"))
     out.append(kf("dip", f"0%,{p(T_DIP0)}%{{opacity:1}}", f"{p(T_DIP1)}%,{p(T_UP0)}%{{opacity:0}}", f"{p(T_UP1)}%,100%{{opacity:1}}"))
     return "\n".join(out)
 
 
+def fonts(i):
+    return "".join(f".{NS} .{c}{{font-size:{pc(v[i])}px}}" for c, v in FONT.items())
+
+
 def css():
     loop = "var(--T) linear var(--d0) infinite backwards"
-    rts = "".join(f".{NS} .rt-{name}{{transform:scaleY({pc(retreat(A_END))});animation:{NS}-rt-{name} {loop}}}"
-                  f".{NS} .glr-{name}{{animation:{NS}-glr-{name} {loop}}}" for name, _ in HITS.values())
+    glr = "".join(f".{NS} .glr-{name}{{animation:{NS}-glr-{name} {loop}}}" for name, _ in HITS.values())
+    phone = kit.phone_fonts(NS, {c: v[2] for c, v in FONT.items()}, W, 2)
     return f"""
 {kit.base_css(NS)}
 .{NS}{{--T:{T}s;--d0:{D0}s}}
@@ -462,13 +492,14 @@ def css():
 .{NS} .head{{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}}
 .{NS} .eye0{{fill:var(--ink3)}}
 .{NS} .eye{{fill:var(--hot)}}
+.{NS} .dsk{{fill:none;stroke:var(--hot);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}}
 .{NS} .g0{{stop-color:var(--hot);stop-opacity:0}}
 .{NS} .g1{{stop-color:var(--hot);stop-opacity:.2}}
 .{NS} .bm{{transform:{bm_tf(A_END)};animation:{NS}-bm {loop}}}
 .{NS} .veil{{fill:var(--ink);fill-opacity:.05}}
 .{NS} .hat{{fill:none;stroke:var(--ink3);stroke-width:1;stroke-linecap:round;opacity:.5}}
 .{NS} .blu{{fill:none;stroke:var(--ink3);stroke-width:1.1;stroke-dasharray:3 3.5}}
-.{NS} .bld{{fill:none;stroke-width:4.2}}
+.{NS} .bld{{fill:none;stroke-width:{pc(BL_W[0])}}}
 .{NS} .man .bld{{stroke:var(--ink2)}}
 .{NS} .sys .bld{{stroke:var(--hot)}}
 .{NS} .ln{{transform:rotate({pc(A_END)}deg);animation:{NS}-ln {loop}}}
@@ -479,16 +510,18 @@ def css():
 .{NS} .sun{{fill:var(--paper);stroke:var(--hot);stroke-width:2}}
 .{NS} .sunr{{fill:none;stroke:var(--hot);stroke-width:1.5;stroke-linecap:round}}
 .{NS} .sns{{fill:none;stroke:var(--ink2);stroke-width:1.4;stroke-linecap:round}}
-.{NS} .tt{{font-size:15.5px;font-weight:600;fill:var(--ink2)}}
+{fonts(0)}
+.{NS} .tt{{font-weight:600;fill:var(--ink2)}}
 .{NS} .sys .tt{{fill:var(--hot)}}
-.{NS} .sb{{font-size:12.5px;fill:var(--ink3)}}
-{rts}
+.{NS} .sb{{fill:var(--ink3)}}
+{glr}
 {MV.base_css()}
 .{NS} .dyn{{animation:{NS}-dip {loop}}}
 {keyframes()}
 {MV.css()}
-@media (min-width:769px) and (max-width:1100px){{.{NS} .tt{{font-size:18px}}.{NS} .sb{{font-size:15px}}}}
-@media (max-width:768px){{.{NS} .root{{transform:scale(2)}}.{NS} .p2{{transform:translate({pc(PX[0])}px,{H}px)}}{kit.base_css_mobile(NS)}.{NS} .gls{{stroke-width:1.2}}.{NS} .head{{stroke-width:1.9}}.{NS} .hat{{stroke-width:1.3}}.{NS} .blu{{stroke-width:1.5}}.{NS} .bld{{stroke-width:5}}.{NS} .sight,.{NS} .glr,.{NS} .sunr{{stroke-width:1.9}}.{NS} .pth{{stroke-width:1.5}}.{NS} .sun{{stroke-width:2.4}}.{NS} .sns{{stroke-width:1.8}}.{NS} .tt{{font-size:18px}}.{NS} .sb{{font-size:15px}}}}
+[data-theme="dark"] .{NS} .top{{fill-opacity:.36}}
+@media (min-width:769px) and (max-width:1100px){{{fonts(1)}}}
+@media (max-width:768px){{.{NS} .root{{transform:scale(2)}}.{NS} .p1{{transform:translate({pc(MOB_PX)}px,0)}}.{NS} .p2{{transform:translate({pc(MOB_PX)}px,0)}}@keyframes {NS}-sq0{{0%,48.5%{{opacity:1}}50%,98.5%{{opacity:0}}100%{{opacity:1}}}}@keyframes {NS}-sq1{{0%,48.5%{{opacity:0}}50%,98.5%{{opacity:1}}100%{{opacity:0}}}}.{NS} .p1{{opacity:0;animation:{NS}-sq0 calc(var(--T)*2) linear var(--d0) infinite backwards}}.{NS} .p2{{animation:{NS}-sq1 calc(var(--T)*2) linear var(--d0) infinite backwards}}{kit.base_css_mobile(NS)}.{NS} .gls{{stroke-width:1.2}}.{NS} .head{{stroke-width:1.9}}.{NS} .dsk{{stroke-width:2.3}}.{NS} .hat{{stroke-width:1.3}}.{NS} .blu{{stroke-width:1.5}}.{NS} .bld{{stroke-width:{pc(BL_W[1])}}}.{NS} .sight,.{NS} .glr,.{NS} .sunr{{stroke-width:1.9}}.{NS} .pth{{stroke-width:1.5}}.{NS} .sun{{stroke-width:2.4}}.{NS} .sns{{stroke-width:1.8}}{phone}}}
 """.strip()
 
 
@@ -505,8 +538,13 @@ def build():
     return "\n".join([kit.svg_open(NS, W, H, "xMidYMin meet"), f"<style>{css()}</style>", defs, '<g class="root">'] + body + ["</g></svg>"])
 
 
-Y_SKY = 58.0                   # dış ışın demetlerinin göründüğü bölgenin üstü
+Y_SKY = 64.0                   # dış ışın demetlerinin göründüğü bölgenin üstü
 Y_LINE = Y_OUT - 24.0          # oturma yerinden güneşe çizgi cephenin bu kadar dışına uzanır
+
+
+def text_w(s, size):
+    """Mono yazının genişliği (harf 0,6 em)."""
+    return len(s) * 0.6 * size
 
 
 def check():
@@ -530,7 +568,8 @@ def check():
     for k in range(0, 201):
         a = A_START + (A_END - A_START) * k / 200
         assert SEAT + 0.2 < reach(a) < DEEP - SEAT + DESK_Y[0] - 0.4, a
-        assert 0.6 < retreat(a) < 1 and retreat(a) * reach(a) < SEAT - 0.1 # inen perde lekeyi gözün önünde bitirir
+        # inen perde çizgiyi keser: altından giren güneş göz hizasında oturanın önünde biter (bu parça çizilmez)
+        assert 0.9 < under_hem(a) < SEAT - 0.1, a
         hit = {name: [j for j, w in enumerate(WINS) if lit(sx, a, w)] for name, (room, sx, _) in WSEATS.items()}
         for name, (room, sx, j) in WSEATS.items():
             assert hit[name] in ([], [j]), (name, a)                       # yalnız kendi penceresinden
@@ -541,6 +580,9 @@ def check():
     assert not any(lit(sx, A_START, w) for _, (_, sx, _) in WSEATS.items() for w in WINS)
     (_, t_c), (_, t_a) = HITS[(2, 1)], HITS[(0, 0)]
     assert T_MOVE0 + 0.8 < t_c < t_a - 1.2 and t_a + 1.5 < T_MOVE1
+    # altı pencereden yalnız ikisinin perdesi iner; önce neden (masa, çizgi), sonra sonuç (perde, kesilen ışık)
+    assert len(windows()) == 6 and len(HITS) == 2 and 0 < HIT_LINE < HIT_LINE + 0.3 <= HIT_DOWN <= HIT_CUT
+    assert BL_W[0] >= 5 and Y_BL - BL_W[1] / 2 >= Y_GLASS + 1.1               # şerit camın iç yüzünde, cam çizgilerini örtmez
     for name, (room, sx, j) in WSEATS.items():
         lo, hi = aperture(A_END, *WINS[j])
         assert lo + 0.08 < cross_x(sx, A_END) < hi - 0.08                 # son karede çizgi boşluğun kenarına değmez
@@ -566,10 +608,17 @@ def check():
             assert 6 < ex < PANEL_W - 6, (name, a)
             assert min(math.hypot(ex - x, Y_LINE - y) for x, y in path) > 18, (name, a)
             assert math.hypot(ex - sun_x(a), Y_LINE - sun_y(sun_x(a))) > SUN_EXT + 12, (name, a)
-    # yerleşim: iki panel çerçevenin içinde; dar ekranda (2 kat) bir panel sığar
+    # yazılar: en büyük boyda (orta ekran) panele sığar; başlık ile alt başlık birbirine değmez
+    for i in range(3):
+        for kind in TITLES:
+            for (tr, en), cls in zip(TITLES[kind], ("tt", "sb")):
+                assert X0 + max(text_w(s, FONT[cls][i]) for s in (tr, en) if s) < PANEL_W, (kind, cls, i)
+        assert TT_Y - FONT["tt"][i] * 0.8 >= 8 and SUB_Y - FONT["sb"][i] * 0.8 >= TT_Y + FONT["tt"][i] * 0.24, i
+        assert SUB_BOTTOM >= SUB_Y + FONT["sb"][i] * 0.24, i
+    # yerleşim: iki panel çerçevenin içinde; dar ekranda (2 kat) bir panel sığar, iki panel alt alta 440 px'i geçmez
     assert PX[0] + PANEL_W <= 600 and PX[1] + PANEL_W <= W - 20 and PX[1] - (PX[0] + PANEL_W) >= 60
-    for s in ("çalışanın noktasını korur", "protects the person's position", "single photosensor"):
-        assert X0 + len(s) * 0.6 * 15 < PANEL_W, s
+    assert MOB_PX + X0 >= 36 and MOB_PX + X_END <= 600 - 36
+    kit.phone_frame(W, 2 * H)
     assert T_SUN < T_BEAM < T_SENSE < T_DOWN < T_MOVE0 < T_MOVE1 < T_DIP0 - 2.5 and T_DIP0 < T_DIP1 <= T_RESET < T_UP0 < T_UP1 < T
 
 
@@ -578,4 +627,5 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     kit.write(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "shadeai-plan.svg"), build())
     print("  ".join(f"{name}: {t:.2f} sn ({a_of(t):.1f} derece)" for name, t in HITS.values()),
-          f" erim {reach(A_START):.2f}-{reach(0):.2f} m  çekilme {retreat(A_END):.2f}")
+          f" erim {reach(A_START):.2f}-{reach(0):.2f} m  perde altı {under_hem(A_START):.2f}-{under_hem(0):.2f} m"
+          f"  oran 1200/{H}, dar 1200/{2 * H} ({kit.phone_frame(W, 2 * H):.0f} px)")
